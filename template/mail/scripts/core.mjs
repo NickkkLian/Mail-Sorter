@@ -174,10 +174,10 @@ export async function undoRun({state,runId,mailbox,persist,now=new Date(),signal
         const e=group[next];
         try{const m=await mailbox.get(e.gmailId);if(!m)e.undo_status='missing';else{
           if(e.action==='dealt'){
-            if(e.changeRead)await confirmed(mailbox.markUnread(e.gmailId));
+            if(e.changeRead&&!e.undo_read){await confirmed(mailbox.markUnread(e.gmailId));e.undo_read=true;}
             if(e.addLabel)await confirmed(mailbox.removeLabel(e.gmailId,e.label));
           }else{
-            if(e.changeRead)await confirmed(mailbox.markUnread(e.gmailId));
+            if(e.changeRead&&!e.undo_read){await confirmed(mailbox.markUnread(e.gmailId));e.undo_read=true;}
             await confirmed(mailbox.restore(e.gmailId));for(const label of e.originalLabels||[])if(!label.startsWith('\\')&&!m.labels?.includes(label))await confirmed(mailbox.addLabel(e.gmailId,label));if(!e.hadCleanLabel)await confirmed(mailbox.removeLabel(e.gmailId,e.label));
           }
           e.status='undone';e.undo_status='done';restored++;

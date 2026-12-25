@@ -76,3 +76,16 @@ test('Undo stays pending when an original label cannot be put back',async()=>{
   a.refused.messageFlagsAdd=null;await undoRun(run);
   assert.equal(state.journal.runs[0].entries[0].status,'undone');assert.ok(a.f.record.labels.has('Original'));
 });
+test('a retried Undo does not mark unread again a mail that was read since',async()=>{
+  const cleanup=await archived();
+  const config=settings({enabled:true}),state=emptyState(),{data,mailbox}=box(),persist=async()=>{};
+  state.digest.items=[{gmailId:'9000',uid:1,category:'finance'}];
+  await applyDealt({config,state,mailbox,persist,requests:[{id:'r1',items:[{gmailId:'9000',category:'finance'}]}]});
+  for(const a of [cleanup,{state,data,mailbox,persist,runId:state.journal.runs[0].id}]){
+    const real=a.mailbox.removeLabel;a.mailbox.removeLabel=async()=>false;
+    await undoRun(a);assert.equal(a.data.get('9000').seen,false,'the first Undo restores unread');
+    a.data.get('9000').seen=true; // the person reads it
+    a.mailbox.removeLabel=real;await undoRun(a);
+    assert.equal(a.state.journal.runs[0].entries[0].status,'undone');assert.equal(a.data.get('9000').seen,true);
+  }
+});
