@@ -9,6 +9,8 @@ in your own private repository, and the review page (the *board*) reads that rep
 
 **[Open the fictional demo](https://nickkklian.github.io/Mail-Sorter/?demo=1)**
 
+![The board on Today with fictional mail: unread per account, a cleanup to approve, the latest change with Undo, and the mail that needs you](docs/screenshot-board.png)
+
 ## What it does
 
 Words used below: the *digest* is the list of sorted mail the board shows; a *wake* is one
