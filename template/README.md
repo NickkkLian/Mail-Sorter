@@ -12,7 +12,7 @@ Rules propose; a model can choose a keep category or veto cleanup. A model canno
 2. Configure `mail/config.json`. Keep `approval_mode: "every_run"`, all rule actions `archive`, and all rule `auto` flags false. Set `enabled:true` when ready to generate proposals. Keep body reading off unless you choose to allow it.
 3. Add the Gmail and model secrets listed in [template/SECRETS.md](template/SECRETS.md). The supplied workflow preserves two daily wakes at 15:00 and 22:00 UTC, serializes them in `mail-sync`, and uses the private Contents API to persist intent before changing mail. Its original example wires Anthropic; other supported providers require their corresponding secret environment mapping.
 4. Run *Mail Classify*. It scans oldest Inbox mail, bounded by `max_per_run` (120 by default). Manual `backfill` raises that page limit to `max_backfill` (3000); overflow continues on later daily scans. `run_now` bypasses only the daily proposal cadence. Both keep the approval boundary.
-5. Serve `index.html`, `board/` and the shared `mail/scripts/settings.mjs` from the same HTTPS site. Set the board's repository owner/repo defaults for your private setup, or use an existing browser connection. The fine-grained browser token needs only Contents read/write on that private repo.
+5. Serve `index.html`, `board/`, `assets/`, `mail/scripts/`, `app.webmanifest`, `favicon.svg` and `apple-touch-icon.png` from the same HTTPS site. Set the board's repository owner/repo defaults for your private setup, or use an existing browser connection. The fine-grained browser token needs only Contents read/write on that private repo.
 
 The public board has empty connection defaults. It uses the existing GitHub Contents client and conflict-aware config editor. Tokens stay in browser localStorage. Review text is rendered as text, and script sources/inline hashes are restricted by CSP. Deploy board modules and the matching index/CSP together.
 
@@ -37,10 +37,8 @@ Body reading is optional. When enabled, bounded text/calendar parts can be read 
 Node 22+. No dependency installation, credentials, local server or network is needed:
 
 ```sh
-node template/check.mjs
-node template/check-llm.mjs
-node scripts/privacy-check.mjs
-node scripts/verify-shared.mjs
+node check.mjs
+node check-llm.mjs
 node eval/score-cleanup.mjs
 node eval/score-cleanup.mjs --break
 node check-csp.mjs
