@@ -2,7 +2,7 @@
 <html lang="en" data-suite-scale="fluid">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3zLLbLXBlNx34slDVnv9zr94g8i+6uj1q9Pt67qLNQo=' 'sha256-9Q4lbDxmkKa0OiSEdhM3shTqoTB8RwPSia5TbLdwrmM=' 'sha256-/46Bqio80s2CmyDlRf/EpQl8JTXxfme0gW3U/eVA6y4=' 'sha256-BHDqnTzt9/hBH5n4GvAhRS1yHFA/zOEqApGwHePNywc='; connect-src https://api.github.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3zLLbLXBlNx34slDVnv9zr94g8i+6uj1q9Pt67qLNQo=' 'sha256-9Q4lbDxmkKa0OiSEdhM3shTqoTB8RwPSia5TbLdwrmM=' 'sha256-/46Bqio80s2CmyDlRf/EpQl8JTXxfme0gW3U/eVA6y4=' 'sha256-dkDpNiHN+PpOYSTGBEFNMK1IrXh4hukJlUNNwpAetpA='; connect-src https://api.github.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <script>/*zoom-unit*/(function(){try{if(!window.matchMedia||!matchMedia("(hover: hover) and (pointer: fine)").matches)return;var r=document.documentElement;function s(){if(outerWidth>0)r.style.setProperty("--win-w",outerWidth+"px")}s();["resize","load","pageshow"].forEach(function(e){addEventListener(e,s)})}catch(e){}})();</script>
 <script src="assets/settings-standard/core.js"></script>
 <script>/* appearance boot — runs before any stylesheet so the stored palette and light/dark apply on the first paint */(function(){try{var d=document.documentElement,L=window.localStorage,t=L.getItem(HubSettingsContract.preferenceKey("nl-theme")),s=L.getItem(HubSettingsContract.preferenceKey("nl-scheme"));if(s===null){var o=L.getItem(HubSettingsContract.preferenceKey("theme"))||L.getItem(HubSettingsContract.preferenceKey("qm-theme"));if(o==='dark'||o==='light')s=o;}if(t==='paper'||t==='ink')d.setAttribute('data-theme',t);if(s==='dark'||s==='light')d.setAttribute('data-scheme',s);}catch(e){}})();</script>
@@ -24,6 +24,8 @@
 <link rel="stylesheet" href="assets/save-status-adapter.css">
 <script src="assets/settings-standard/save-status.js"></script>
 <script src="assets/save-status-bridge.js"></script>
+<script src="assets/github-request-limit.js?v=97c43397e255"></script>
+<script src="assets/unsaved-copy.js?v=ae03e46ffe9c"></script>
 <link rel="stylesheet" href="assets/settings-standard/scale.css?v=1.0.0">
 <link rel="stylesheet" href="board/mailroom.css">
 </head>
@@ -333,7 +335,22 @@ const SafeMerge = (() => {
   const canon = (v) => JSON.stringify(v, (k, x) => (isObj(x)
     ? Object.keys(x).sort().reduce((o, key) => { o[key] = x[key]; return o; }, {})
     : x));
-  const same = (a, b) => canon(a) === canon(b);
+  const has = (o, key) => Object.prototype.propertyIsEnumerable.call(o, key);
+  const parts = (x) => x !== null && typeof x === 'object' && typeof x.toJSON !== 'function' && !has(x, '__proto__');
+  /** The answer of canon(a) === canon(b) without writing both out, which stopped a page of 3 MB at every save. Lists and objects
+   *  are walked; whatever is neither (undefined, NaN, a date and its text) is left to canon. */
+  const same = (a, b) => {
+    if (a === b) return true;
+    if (!parts(a) || !parts(b)) return canon(a) === canon(b);
+    if (Array.isArray(a) || Array.isArray(b)) {
+      if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) if (!same(a[i], b[i]) && canon([a[i]]) !== canon([b[i]])) return false;   // nothing counts as null here
+      return true;
+    }
+    for (const key of Object.keys(a)) if (!same(a[key], has(b, key) ? b[key] : undefined)) return false;
+    for (const key of Object.keys(b)) if (!has(a, key) && canon(b[key]) !== undefined) return false;
+    return true;
+  };
   const TIME_KEY = /^(updated_?at|modified_?at|date_?modified|last_?modified|last_?update(d|_?time)?|saved_?at|synced_?at|generated_?at|updated|modified)$/i;
   const idOf = (x) => (isObj(x) && (typeof x.id === 'string' || typeof x.id === 'number') && x.id !== '' ? String(x.id) : null);
   const byIdArray = (a) => Array.isArray(a) && a.every((x) => idOf(x) !== null) && new Set(a.map(idOf)).size === a.length;
@@ -346,9 +363,28 @@ const SafeMerge = (() => {
     return s.length > 40 ? s.slice(0, 40) + '…' : s;
   };
 
+  /* Writes that ended without an answer (the line dropped, the time limit, the phone put away). GitHub may have stored them
+     all the same. When the file read next already holds everything such a write carried, it is this page's own earlier
+     version, and the merge starts from there. Starting from the older base asked the owner to choose between two versions
+     of his own words, and silently brought back what he had changed back or deleted in the meantime (2026-12-24).
+     Each: base and data = the page's own when it saved; from and put = what the last try merged from and sent. */
+  const unanswered = [];
+  function ownVersion(base, theirs) {
+    const w = unanswered.find((u) => {
+      const conflicts = [];
+      return same(u.base, base) && same(merge3(u.from, theirs, u.put, { asGiven: true, conflicts }), theirs) && !conflicts.length;
+    });
+    return w ? w.data : base;
+  }
+
+  /** For an app that skips a save when the page equals its base: after a write without an answer the file may differ from that
+   *  base, so there is something to save (he changed the value back). */
+  const unsure = (base) => unanswered.some((u) => same(u.base, base));
+
   /** Three-way merge. opt.pick: 'mine' | 'theirs' decides conflicts; without it conflicts are collected into
    *  opt.conflicts ({ path, theirs, ours }) and theirs is kept for now. Returns the merged value (undefined = removed). */
   function merge3(base, theirs, ours, opt = {}, path = []) {
+    if (!path.length && !opt.asGiven) base = ownVersion(base, theirs);
     if (same(ours, base)) return theirs;                       // this page did not change it
     if (same(theirs, base) || same(ours, theirs)) return ours; // only this page changed it, or both made the same change
     if (isObj(base) && isObj(theirs) && isObj(ours)) {
@@ -409,8 +445,7 @@ const SafeMerge = (() => {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const show = (v, T) => {
     if (v === undefined) return T('（没有／已删除）', '(absent / deleted)');
-    const s = typeof v === 'string' ? v : JSON.stringify(v, null, 2);
-    return s.length > 600 ? s.slice(0, 600) + ' …' : s;
+    return typeof v === 'string' ? v : JSON.stringify(v, null, 2);
   };
   const where = (path) => path.map((p) => (typeof p === 'object' ? `「${p.label}」` : p)).join(' › ') || '（整个文件）';
 
@@ -449,6 +484,22 @@ const SafeMerge = (() => {
       }));
       ov.appendChild(box);
       document.body.appendChild(ov);
+      // A long text scrolls in its field: both sides open where they begin to differ, with some of the same text above. A click
+      // takes the whole of it, to copy: by hand 20,000 characters cannot be selected on a phone.
+      const fields = [...box.querySelectorAll('pre')];
+      fields.forEach((field, i) => {
+        const node = field.firstChild;
+        if (!node) return;
+        const mine = field.textContent, other = fields[i ^ 1].textContent;
+        if (mine.length > 600) field.style.userSelect = field.style.webkitUserSelect = 'all';
+        if (mine === other) return;
+        let at = 0;
+        while (at < mine.length - 1 && mine[at] === other[at]) at++;
+        const range = document.createRange();
+        range.setStart(node, Math.max(0, at - 1));
+        range.setEnd(node, at + 1);
+        field.scrollTop = range.getBoundingClientRect().top - field.getBoundingClientRect().top - field.clientHeight / 3;
+      });
     });
   }
 
@@ -458,11 +509,21 @@ const SafeMerge = (() => {
    *  Resolves { sha, data, merged, wrote }: the file's new sha, the data now in the file, whether a merge happened, and
    *  whether anything was written. Throws on other HTTP errors, or when the page never read the file. */
   async function save({ data, sha, base, put, get, T, tries = 4, askFn = ask }) {
+    const page = { base, data };
+    const settled = () => { for (let k = unanswered.length; k--;) if ([unanswered[k].base, unanswered[k].data].some((v) => same(v, page.base))) unanswered.splice(k, 1); };
     let merged = false;
     for (let i = 0; i < tries; i++) {
-      const r = await put(data, sha);
+      let r, j = {};
+      try {
+        r = await put(data, sha);
+        if (r.ok) j = await r.json();
+      } catch (e) {
+        unanswered.unshift({ ...page, from: base, put: data });
+        if (unanswered.length > 4) unanswered.splice(3, 1);   // of a long time offline: the last three and the first, which may have arrived
+        throw e;
+      }
       if (r.ok) {
-        const j = await r.json().catch(() => ({}));
+        settled();
         return { sha: (j.content && j.content.sha) || null, data, merged, wrote: true };
       }
       if (!(r.status === 409 || (r.status === 422 && !sha))) {
@@ -481,7 +542,7 @@ const SafeMerge = (() => {
       base = remote.json;
       sha = remote.sha;
       data = next;
-      if (same(next, remote.json)) return { sha, data, merged, wrote: false };
+      if (same(next, remote.json)) { settled(); return { sha, data, merged, wrote: false }; }
     }
     throw new Error(T('文件在别处一直在变，请刷新页面后再试。', 'The file keeps changing elsewhere. Reload the page and try again.'));
   }
@@ -532,7 +593,7 @@ const SafeMerge = (() => {
     return { text, sha: j.sha };
   }
 
-  return { merge3, same, canon, ask, save, rebase, serial, snapshot, formChanges, fetchFile };
+  return { merge3, same, canon, ask, save, rebase, serial, snapshot, formChanges, fetchFile, unsure };
 })();
 /* ============ connection (owner / repo / token live only in this browser; shared with the product family via pha-config) ============ */
 // On GitHub Pages every public demo shares the origin nickkklian.github.io, so a shared key would let a token entered in
@@ -671,13 +732,14 @@ const configQueue=SafeMerge.serial(async (message,key,revision)=>{return HubSett
   // merged: the page takes the merged file plus anything changed here meanwhile (otherwise the next save would treat
   // what came from elsewhere as deleted here)
   if(r.merged){ CONF=SafeMerge.rebase(sent,r.data,CONF); render(); }
+  if(SafeMerge.same(CONF,BASE_CONF))UnsavedCopy.drop(key);else UnsavedCopy.keep(key,BASE_CONF,CONF);
   appSave.succeed(token,r.wrote===false?null:new Date());
   return r;
   }catch(error){appSave.fail(token,error);throw error;}
 });});
 function saveConf(message){
   const key=appSave.key(),revision=appSave.pending(key,()=>{CONF=SafeMerge.formChanges(BASE_CONF,retryConfig,CONF);return saveConf(message);});
-  retryConfig=SafeMerge.snapshot(CONF);return configQueue(message,key,revision);
+  retryConfig=SafeMerge.snapshot(CONF);UnsavedCopy.keep(key,BASE_CONF,CONF);return configQueue(message,key,revision);
 }
 
 /* ============ settings ============ */
@@ -694,6 +756,12 @@ async function loadAll(){return HubSettingsRuntime.track(async()=>{/* settings w
   try{
     const [m,c]=await Promise.all([ghGet('mail/mail.json'),ghGet('mail/config.json')]);
     MAIL=m.data; CONF=c.data; SHA_CONF=c.sha; BASE_CONF=SafeMerge.snapshot(CONF); LOADED=true; LOAD_ERROR=null;
+    const left=CONF&&await UnsavedCopy.left(appSave.key());   // of a page that was closed before GitHub had its edits
+    if(left){
+      const conflicts=[]; let now=SafeMerge.merge3(left.base,CONF,left.data,{conflicts});
+      if(conflicts.length)now=SafeMerge.merge3(left.base,CONF,left.data,{pick:await SafeMerge.ask(conflicts,T)});
+      if(SafeMerge.same(now,CONF))UnsavedCopy.drop(appSave.key()); else {CONF=now;void saveConf('mail: settings kept on this device').catch(()=>{});}
+    }
   }catch(e){ LOAD_ERROR=e.kind?e:{kind:'network',reason:T('连不上 GitHub（','Could not reach GitHub (')+(e.message||e)+')',fix:T('检查网络后重试。','Check the connection, then try again.')}; }
   REFRESHING=false;render();
   return !LOAD_ERROR;
