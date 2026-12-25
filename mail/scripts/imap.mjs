@@ -8,12 +8,14 @@ export async function connectMailbox(config,env,createClient){
   const client=new ImapFlow({host:'imap.gmail.com',port:993,secure:true,auth:{user:env.GMAIL_USER,pass:env.GMAIL_APP_PASSWORD},logger:false,emitLogs:false});
   client.on?.('error',()=>{});await client.connect();
   try{
+  // search() resolves to false when the server refuses it; that must never read as "nothing found".
+  const find=async query=>{const u=await client.search(query,{uid:true});if(u===false)throw Error('Mailbox search failed');return u||[];};
   const boxes=await client.list();const folder=flag=>boxes.find(x=>x.specialUse===flag||x.flags?.has(flag))?.path;
   const all=folder('\\All'),trash=folder('\\Trash'),sent=folder('\\Sent');
   if(!all||!trash||!sent){await client.logout();throw Error('Required Gmail folders unavailable');}
   const sentThreads=new Set(),written=new Set();let protectionComplete=true;
   await client.mailboxOpen(sent);
-  const sentUids=await client.search({all:true},{uid:true})||[];
+  const sentUids=await find({all:true});
   if(sentUids.length>config.max_sent)protectionComplete=false;
   let sentFetched=0;
   if(protectionComplete&&sentUids.length)for await(const m of client.fetch(sentUids,{threadId:true,envelope:true},{uid:true})){
@@ -25,12 +27,12 @@ export async function connectMailbox(config,env,createClient){
   const fetchFields={uid:true,emailId:true,threadId:true,envelope:true,internalDate:true,flags:true,labels:true,headers:['list-unsubscribe','precedence'],bodyStructure:true};
   let tabSets={};
   async function inbox(){await client.mailboxOpen('INBOX');}
-  async function tabs(){tabSets={};for(const tab of ['primary','promotions','social','updates','forums'])tabSets[tab]=new Set(await client.search({gmailRaw:'category:'+tab},{uid:true})||[]);}
+  async function tabs(){tabSets={};for(const tab of ['primary','promotions','social','updates','forums'])tabSets[tab]=new Set(await find({gmailRaw:'category:'+tab}));}
   const metadata=(m,inInbox)=>normalizeMetadata(m,{inInbox,tabSets,sentThreads,written,protectionComplete});
   async function locate(id){
     if(!/^\d+$/.test(String(id)))throw Error('Invalid stable ID');
     // Recheck INBOX first so execution always has fresh flags, labels, and tab evidence.
-    for(const box of ['INBOX',all,trash]){await client.mailboxOpen(box);const u=await client.search({emailId:String(id)},{uid:true})||[];if(u.length===1){if(box==='INBOX')await tabs();const m=await client.fetchOne(u[0],fetchFields,{uid:true});if(m&&String(m.emailId)===String(id))return {m,box};throw Error('Message metadata unavailable');}}
+    for(const box of ['INBOX',all,trash]){await client.mailboxOpen(box);const u=await find({emailId:String(id)});if(u.length===1){if(box==='INBOX')await tabs();const m=await client.fetchOne(u[0],fetchFields,{uid:true});if(m&&String(m.emailId)===String(id))return {m,box};throw Error('Message metadata unavailable');}}
     return null;
   }
   // false also means the connection ended; only a refusal on a live connection lets sorting go on.
@@ -40,8 +42,8 @@ export async function connectMailbox(config,env,createClient){
     async inboxCounts(){
       await inbox();
       // Reuse the tab evidence collected by this run's scans. Count threads, not messages.
-      if(!tabSets.primary)tabSets.primary=new Set(await client.search({gmailRaw:'category:primary'},{uid:true})||[]);
-      const uids=await client.search({gmailRaw:'in:inbox is:unread'},{uid:true})||[];
+      if(!tabSets.primary)tabSets.primary=new Set(await find({gmailRaw:'category:primary'}));
+      const uids=await find({gmailRaw:'in:inbox is:unread'});
       const allThreads=new Set(),primaryThreads=new Set();let fetched=0;
       if(uids.length)for await(const message of client.fetch(uids,{uid:true,threadId:true},{uid:true})){
         if(message.threadId==null)throw Error('Unread conversation count unavailable');
@@ -51,12 +53,12 @@ export async function connectMailbox(config,env,createClient){
       if(fetched!==uids.length)throw Error('Unread conversation count incomplete');
       return {inbox_unread_primary:primaryThreads.size,inbox_unread_all:allThreads.size};
     },
-    async scan({after,expectedUidValidity,limit,primaryOnly}){await inbox();await tabs();const validity=String(client.mailbox.uidValidity||'');const reset=expectedUidValidity!=null&&expectedUidValidity!==validity;if(reset)after=0;const u=(await client.search(primaryOnly?{gmailRaw:'category:primary'}:{all:true},{uid:true})||[]).filter(x=>x>after).sort((a,b)=>a-b);const page=u.slice(0,limit),messages=[];
+    async scan({after,expectedUidValidity,limit,primaryOnly}){await inbox();await tabs();const validity=String(client.mailbox.uidValidity||'');const reset=expectedUidValidity!=null&&expectedUidValidity!==validity;if(reset)after=0;const u=(await find(primaryOnly?{gmailRaw:'category:primary'}:{all:true})).filter(x=>x>after).sort((a,b)=>a-b);const page=u.slice(0,limit),messages=[];
       if(page.length)for await(const m of client.fetch(page,fetchFields,{uid:true}))messages.push(metadata(m,true));
       messages.sort((a,b)=>a.uid-b.uid);return {messages,done:u.length<=limit,uidValidity:validity,reset};},
     async scanReview({before=null,limit,primaryOnly}){
       await inbox();await tabs();
-      const u=await client.search({gmailRaw:'in:inbox is:unread'+(primaryOnly?' category:primary':'')},{uid:true})||[],messages=[];
+      const u=await find({gmailRaw:'in:inbox is:unread'+(primaryOnly?' category:primary':'')}),messages=[];
       if(u.length)for await(const m of client.fetch(u,fetchFields,{uid:true})){const row=metadata(m,true);if(row.seen===false)messages.push(row);}
       messages.sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.uid-a.uid);
       const rows=messages.filter(m=>!before||m.date<before.date||(m.date===before.date&&m.uid<before.uid)),page=rows.slice(0,limit),last=page.at(-1);
