@@ -413,7 +413,7 @@ document.addEventListener('change',event=>{
 });
 $('cleanup-sheet').addEventListener('cancel',event=>{event.preventDefault();closeSheet();});
 $('cleanup-sheet').addEventListener('keydown',event=>{
-  if((event.metaKey||event.ctrlKey)&&event.key==='Enter'){event.preventDefault();approve();return;}
+  if((event.metaKey||event.ctrlKey)&&event.key==='Enter'){event.preventDefault();const button=$('cleanup-panel').querySelector('[data-command=approve]');if(button&&!button.disabled)button.click();return;}
   const rows=[...document.querySelectorAll('.sender-expand')],row=event.target.closest('.sender-group'),index=rows.findIndex(button=>button.closest('.sender-group')===row);
   if(['ArrowDown','ArrowUp'].includes(event.key)&&rows.length){event.preventDefault();rows[(index+(event.key==='ArrowDown'?1:-1)+rows.length)%rows.length].focus();}
   if(event.key===' '&&event.target.matches('.sender-expand')){event.preventDefault();row.querySelector('[data-sender]').click();}
