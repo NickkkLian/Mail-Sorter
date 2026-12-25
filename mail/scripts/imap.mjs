@@ -33,7 +33,8 @@ export async function connectMailbox(config,env,createClient){
     for(const box of ['INBOX',all,trash]){await client.mailboxOpen(box);const u=await client.search({emailId:String(id)},{uid:true})||[];if(u.length===1){if(box==='INBOX')await tabs();const m=await client.fetchOne(u[0],fetchFields,{uid:true});if(m&&String(m.emailId)===String(id))return {m,box};throw Error('Message metadata unavailable');}}
     return null;
   }
-  async function checked(operation){if(await operation===false)throw Error('Mailbox operation refused');}
+  // false also means the connection ended; only a refusal on a live connection lets sorting go on.
+  async function checked(operation){if(await operation===false)throw Object.assign(Error('Mailbox operation refused'),{refused:client.usable!==false});}
   async function withMessage(id,fn){const x=await locate(id);if(!x)throw Error('Message unavailable');return fn(x);}
   return {
     async inboxCounts(){
@@ -62,13 +63,13 @@ export async function connectMailbox(config,env,createClient){
       return {messages:page,done:rows.length<=limit,next:last?{date:last.date,uid:last.uid}:null};
     },
     get:async id=>{const x=await locate(id);return x?metadata(x.m,x.box==='INBOX'):null;},
-    addLabel:(id,label)=>withMessage(id,async x=>{try{await client.mailboxCreate(label);}catch{/* existing label */}await client.messageFlagsAdd(x.m.uid,[label],{uid:true,useLabels:true});}),
-    removeLabel:(id,label)=>withMessage(id,x=>client.messageFlagsRemove(x.m.uid,[label],{uid:true,useLabels:true})),
+    addLabel:(id,label)=>withMessage(id,async x=>{try{await client.mailboxCreate(label);}catch{/* existing label */}await checked(client.messageFlagsAdd(x.m.uid,[label],{uid:true,useLabels:true}));}),
+    removeLabel:(id,label)=>withMessage(id,x=>checked(client.messageFlagsRemove(x.m.uid,[label],{uid:true,useLabels:true}))),
     markRead:id=>withMessage(id,x=>checked(client.messageFlagsAdd(x.m.uid,['\\Seen'],{uid:true}))),
-    markUnread:id=>withMessage(id,x=>client.messageFlagsRemove(x.m.uid,['\\Seen'],{uid:true})),
+    markUnread:id=>withMessage(id,x=>checked(client.messageFlagsRemove(x.m.uid,['\\Seen'],{uid:true}))),
     archive:id=>withMessage(id,x=>{if(x.box!=='INBOX')throw Error('Inbox changed');return checked(client.messageMove(x.m.uid,all,{uid:true}));}),
     trash:id=>withMessage(id,x=>{if(x.box!=='INBOX')throw Error('Inbox changed');return checked(client.messageMove(x.m.uid,trash,{uid:true}));}),
-    restore:id=>withMessage(id,x=>x.box==='INBOX'?true:x.box===trash?client.messageMove(x.m.uid,'INBOX',{uid:true}):client.messageCopy(x.m.uid,'INBOX',{uid:true})),
+    restore:id=>withMessage(id,x=>x.box==='INBOX'?true:checked(x.box===trash?client.messageMove(x.m.uid,'INBOX',{uid:true}):client.messageCopy(x.m.uid,'INBOX',{uid:true}))),
     // Stage 2 supplies the privacy boundary; never fetch source/full MIME content here.
     async readBody(id){return withMessage(id,async x=>{
       if(x.m.flags==null)throw Error('Unread state unavailable');const wasSeen=x.m.flags.has('\\Seen');
@@ -83,7 +84,7 @@ export async function connectMailbox(config,env,createClient){
       }finally{
         // Explicit fallback from FIXES.md §3: do not assume download() uses PEEK in an uninspected dependency.
         // If the message began unread, restore that state on success, truncation, and download/stream errors.
-        if(!wasSeen)await client.messageFlagsRemove(x.m.uid,['\\Seen'],{uid:true});
+        if(!wasSeen)await checked(client.messageFlagsRemove(x.m.uid,['\\Seen'],{uid:true}));
       }
     });},
     async close(){await client.logout();}

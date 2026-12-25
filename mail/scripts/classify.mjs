@@ -95,7 +95,11 @@ export async function main({root=ROOT,env=process.env,connect=connectMailbox,out
         output('Mailbox '+ctx.key+': '+(result.skipped?'Skipped: '+result.skipped:'Sorting checked; review list prepared. Proposed: '+result.proposed));
         if(!proposalOnly){output('Mailbox '+ctx.key+' classification diagnostics: '+JSON.stringify(ctx.diagnostics));if(ctx.diagnostics.errors){output('::error title=Mail classification incomplete::Classification errors: '+ctx.diagnostics.errors+'; see fixed diagnostic counts.');failed=true;}}
       }catch(error){output('Mailbox '+ctx.key+' stopped safely; category: '+stopCategory(error,'other')+'; no sensitive error details retained.');failed=true;}
-      finally{try{await ctx.mailbox.close();}catch{}ctx.closed=true;}
+      finally{
+        const waiting=ctx.args.state.runtime.unlabelled?.length;
+        if(waiting)output('::warning title=Labels refused::Mailbox '+ctx.key+': Gmail refused the label of '+waiting+' mail; left in the Inbox and tried again at the next check.');
+        try{await ctx.mailbox.close();}catch{}ctx.closed=true;
+      }
     }
     return failed?1:0;
   }catch(error){output('Run stopped safely; category: '+stopCategory(error)+'; check configuration, dependencies, or runner lock; no sensitive error details retained.');return 1;}

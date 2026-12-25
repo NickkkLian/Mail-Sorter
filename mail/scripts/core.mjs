@@ -78,7 +78,7 @@ export async function applyDealt({config,state,requests=[],mailbox,persist,now=n
       if(!group.length)continue;await persist(state);let next=0,saved=Date.now();
       try{
         while(next<group.length&&!signal?.aborted){
-          const e=group[next];try{if(e.addLabel)await mailbox.addLabel(e.gmailId,e.label);if(e.changeRead)await mailbox.markRead(e.gmailId);e.status='done';applied++;}catch{e.status='uncertain';}
+          const e=group[next];try{if(e.addLabel)await confirmed(mailbox.addLabel(e.gmailId,e.label));if(e.changeRead)await confirmed(mailbox.markRead(e.gmailId));e.status='done';applied++;}catch{e.status='uncertain';}
           next++;if(Date.now()-saved>=batch.ms){await persist(state);saved=Date.now();}
         }
       }finally{const untouched=new Set(group.slice(next));run.entries=run.entries.filter(e=>!untouched.has(e));await persist(state);}
@@ -174,11 +174,11 @@ export async function undoRun({state,runId,mailbox,persist,now=new Date(),signal
         const e=group[next];
         try{const m=await mailbox.get(e.gmailId);if(!m)e.undo_status='missing';else{
           if(e.action==='dealt'){
-            if(e.changeRead)await mailbox.markUnread(e.gmailId);
-            if(e.addLabel)await mailbox.removeLabel(e.gmailId,e.label);
+            if(e.changeRead)await confirmed(mailbox.markUnread(e.gmailId));
+            if(e.addLabel)await confirmed(mailbox.removeLabel(e.gmailId,e.label));
           }else{
-            if(e.changeRead)await mailbox.markUnread(e.gmailId);
-            await mailbox.restore(e.gmailId);for(const label of e.originalLabels||[])if(!label.startsWith('\\')&&!m.labels?.includes(label))await mailbox.addLabel(e.gmailId,label);if(!e.hadCleanLabel)await mailbox.removeLabel(e.gmailId,e.label);
+            if(e.changeRead)await confirmed(mailbox.markUnread(e.gmailId));
+            await confirmed(mailbox.restore(e.gmailId));for(const label of e.originalLabels||[])if(!label.startsWith('\\')&&!m.labels?.includes(label))await confirmed(mailbox.addLabel(e.gmailId,label));if(!e.hadCleanLabel)await confirmed(mailbox.removeLabel(e.gmailId,e.label));
           }
           e.status='undone';e.undo_status='done';restored++;
           if(e.action!=='dealt')state.journal.reviews.push({rule:e.rule,policy:state.journal.reviews.findLast(x=>x.rule===e.rule)?.policy||'',at:now.toISOString(),reviewed:1,rejected:1,complete:false});}
@@ -195,9 +195,9 @@ export async function undoRun({state,runId,mailbox,persist,now=new Date(),signal
 }
 export function updateDigest(state,m,v,c,now){
   const d=state.digest,known=(d.items||[]).some(i=>i.gmailId===m.gmailId||(!i.gmailId&&i.uid===m.uid));
-  const errors={model_unavailable:'Model unavailable; left in place',model_not_configured:'Model not configured; left in place',invalid_output:'Invalid model output; left in place',body_unavailable:'Body unavailable; left in place'};
+  const errors={model_unavailable:'Model unavailable; left in place',model_not_configured:'Model not configured; left in place',invalid_output:'Invalid model output; left in place',body_unavailable:'Body unavailable; left in place',label_refused:'Label refused; left in place'};
   const safe={uid:m.uid,gmailId:m.gmailId,msgid:m.msgid||null,date:m.date,from:m.from||'',fromAddr:m.fromAddr||'',subject:m.subject||'',category:v.category,action:v.action===true,...readEvidence(m),reason:v.rule?'Cleanup rule '+v.rule:(v.category==='other'?'Unsorted':'Keep signal'),reason_en:v.rule?'Cleanup rule '+v.rule:(v.category==='other'?'Unsorted':'Keep signal')};
-  if(Object.hasOwn(errors,v.classification_status)){safe.classification_status=v.classification_status;safe.reason=safe.reason_en=errors[v.classification_status];}
+  if(Object.hasOwn(errors,v.classification_status)){safe.classification_status=v.classification_status;safe.reason=safe.reason_en=errors[v.classification_status];if(v.classification_status==='label_refused')safe.reason_zh='Gmail 拒绝加标签，已保留';}
   d.items=[safe,...d.items.filter(i=>i.gmailId!==m.gmailId&&(i.gmailId||i.uid!==m.uid))].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,c.keep_items);
   if(!known&&m.uid>(d.lastUid||0))d.total_classified=Number(d.total_classified||0)+1;
   d.lastUid=Math.max(d.lastUid||0,m.uid);
@@ -211,14 +211,18 @@ export async function runCycle({config,state,mailbox,persist,approval=null,undoR
   const all=[],decisions=digestDecisions;
   const classifyDigest=async m=>{
     if(decisions.has(m.gmailId))return decisions.get(m.gmailId);
-    let v=await evaluate(m);
+    let v=await evaluate(m),refused=false;
     const queued=dealtRequests.flatMap(r=>r.items||[]).find(x=>x.gmailId===m.gmailId&&state.digest.items.some(i=>i.gmailId===x.gmailId&&i.category===x.category));
     if(queued)v={...v,category:queued.category};
     const label=c.categories.find(x=>x.key===v.category);
     // Dealt owns this message's category label, including an explicit Undo; a scan must not re-add it.
     const dealtOwned=state.journal.runs.some(r=>r.kind==='dealt'&&r.entries.some(e=>e.gmailId===m.gmailId));
-    if(!signal?.aborted&&label&&label.key!=='other'&&!protectedReason(m,c)&&!quarantined(state,m.gmailId)&&!dealtOwned&&!queued)await mailbox.addLabel(m.gmailId,c.label_prefix+label.label);
-    updateDigest(state,m,v,c,now);decisions.set(m.gmailId,v);return v;
+    if(!signal?.aborted&&label&&label.key!=='other'&&!protectedReason(m,c)&&!quarantined(state,m.gmailId)&&!dealtOwned&&!queued)try{await mailbox.addLabel(m.gmailId,c.label_prefix+label.label);}catch(error){if(!error.refused)throw error;refused=true;}
+    // A refused label is not a sort: the mail stays where it is, waits in this list for the next run, and this run goes on.
+    const waiting=state.runtime.unlabelled||[];
+    if(refused)state.runtime.unlabelled=[...waiting.filter(id=>id!==m.gmailId),m.gmailId];
+    else if(!signal?.aborted&&waiting.includes(m.gmailId))state.runtime.unlabelled=waiting.filter(id=>id!==m.gmailId);
+    updateDigest(state,m,refused?{...v,classification_status:'label_refused'}:v,c,now);decisions.set(m.gmailId,v);return v;
   };
   // Intake gets its own bounded share; a sort failure must never suppress Undo or approved work.
   if(phase!=='work'){
@@ -228,6 +232,14 @@ export async function runCycle({config,state,mailbox,persist,approval=null,undoR
       if(fresh.reset){state.digest.lastUid=0;state.runtime.scanAfter=0;state.digest.total_is_floor=true;}
       for(const m of fresh.messages){if(signal.aborted||clock()>=sortDeadline){sortingFailed=true;break;}try{await classifyDigest(m);}catch{sortingFailed=true;break;}}
       state.runtime.uidValidity=fresh.uidValidity;
+      // Mail refused in an earlier run comes after the new mail, so that it can never hold the new mail back.
+      for(const id of state.runtime.unlabelled||[]){
+        if(sortingFailed||signal.aborted||clock()>=sortDeadline)break;
+        if(decisions.has(id))continue;
+        let m;try{m=await mailbox.get(id);}catch{continue;} // stays listed; a lost connection shows elsewhere in the run
+        if(!m?.inInbox){state.runtime.unlabelled=state.runtime.unlabelled.filter(x=>x!==id);continue;}
+        try{await classifyDigest(m);}catch{sortingFailed=true;}
+      }
     }catch{sortingFailed=true;}
     if(!sortingFailed&&!signal.aborted)state.digest.updated_at=now.toISOString();
     await persist(state);
