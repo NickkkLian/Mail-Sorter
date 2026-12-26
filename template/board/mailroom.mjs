@@ -85,13 +85,16 @@ async function perform(action,{paint=true}={}){
   }finally{busy=false;optimisticDone.clear();optimisticApproval=null;render();if($('cleanup-sheet').open)renderSheet();}
 }
 
-async function mark(items){
+// The mails one Done request really changes: a Gmail id, not marked already, and at most 150 (DealtController).
+const toMark=items=>items.filter(item=>/^\d+$/.test(item.gmailId)&&!requestStatus(mailKey(item)));
+async function mark(all){
+  const items=toMark(all).slice(0,150);
   if(noWrite()||!items.length)return;
   for(const item of items)optimisticDone.add(mailKey(item));
-  const message=items.length===1?t(`Done about ${sortTime()}; it stays in your inbox.`,`约 ${sortTime()} 生效，邮件仍留在收件箱。`):t(`${items.length} done about ${sortTime()}; they stay in your inbox.`,`${items.length} 封约 ${sortTime()} 生效，仍留在收件箱。`);
+  const message=n=>n===1?t(`Done about ${sortTime()}; it stays in your inbox.`,`约 ${sortTime()} 生效，邮件仍留在收件箱。`):t(`${n} done about ${sortTime()}; they stay in your inbox.`,`${n} 封约 ${sortTime()} 生效，仍留在收件箱。`);
   render();
   const ok=await perform(()=>dealt.mark(items),{paint:false});
-  if(ok){const request=dealt.requests.findLast(request=>items.some(item=>request.items.some(chosen=>mailKey(chosen)===mailKey(item))));announce(message,()=>undoRequest(request));}
+  if(ok){const request=dealt.requests.findLast(request=>items.some(item=>request.items.some(chosen=>mailKey(chosen)===mailKey(item))));announce(message(request?.items.length??items.length),()=>undoRequest(request));}
 }
 
 async function approve(mailbox=sheetMailbox,only=null){
@@ -353,8 +356,8 @@ function renderSorted(){
   $('sorted-note').textContent=t(`${floor?'At least ':''}${number(total)} sorted in total. The list keeps the newest ${mail.keep_items||300}.`,`${floor?'至少':''}已累计整理 ${number(total)} 封。列表保留最新 ${mail.keep_items||300} 封。`);
   $('clear-filters').hidden=!filtered;
   // One request holds at most 150 mails (DealtController), and the button says so.
-  const bulk=$('bulk');bulk.hidden=!filtered||!items.length;bulk.disabled=noWrite();
-  bulk.textContent=items.length>150?t('Mark the newest 150 done','最新 150 封标记处理完'):count(items.length,'Mark it done',`Mark these ${items.length} done`,`这 ${items.length} 封标记处理完`);
+  const open=toMark(items).length,bulk=$('bulk');bulk.hidden=!filtered||!open;bulk.disabled=noWrite();
+  bulk.textContent=open>150?t('Mark the newest 150 done','最新 150 封标记处理完'):count(open,'Mark it done',`Mark these ${open} done`,`这 ${open} 封标记处理完`);
   $('list').innerHTML=shown.length?`<div class="mail-list">${shown.map(item=>{
     const id=mailKey(item),status=requestStatus(id),address=item.mailbox_address||mailboxLabel(mailboxOf(item));
     return `<article class="mail${item.unread===false?' read':''}" data-id="${esc(id)}"><span class="sender" title="${esc(item.from+' · '+formatDay(item.date)+' · '+bridge.catLabel(item.category)+(bridge.reasonFor(item)?' · '+bridge.reasonFor(item):''))}">${new Set((bridge.getMail()?.items||[]).map(mailboxOf)).size>1?`<i class="mailbox-dot ${mailboxOf(item)==='secondary'?'secondary':''}" role="img" aria-label="${esc(item.mailbox_address||mailboxLabel(mailboxOf(item)))}" title="${esc(item.mailbox_address||mailboxLabel(mailboxOf(item)))}"></i>`:''}${esc(senderName(item.from))}</span><time>${esc(when(item.date))}</time><a class="subj" href="${esc(gmailLink(item))}" target="_blank" rel="noopener" data-demo-gmail="${bridge.demo}" data-focus="sorted-open-${esc(id)}" title="${esc(bridge.subjectFor(item.subject))}">${esc(bridge.subjectFor(item.subject))}</a><span class="cat sr-only">${esc(bridge.catLabel(item.category))}</span><button type="button" class="btn bare" data-command="done" data-dealt-id="${esc(id)}" data-id="${esc(id)}" data-focus="sorted-done-${esc(id)}" ${noWrite()||status||!/^\d+$/.test(item.gmailId)?'disabled':''}>${esc(status==='queued'?t('Waiting','待生效'):status==='uncertain'?t('Check Changes','查看改动'):status?t('Done','已处理'):t('Done','处理完'))}</button>${showMailDetails?`<p class="entry-details">${esc([address,formatDay(item.date),bridge.catLabel(item.category),bridge.reasonFor(item)].filter(Boolean).join(' · '))}</p>`:''}</article>`;

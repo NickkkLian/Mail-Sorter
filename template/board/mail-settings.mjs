@@ -2,11 +2,17 @@ import {settings,RULE_IDS} from '../mail/scripts/settings.mjs';
 import {ruleName} from './cleanup-copy.mjs';
 
 export function installMailSettings(bridge){
-  let draft=null,baseline=null,drawn='';
+  // lost: what each field held before a Save that failed, so that Cancel can take that change out of the kept copy too.
+  let draft=null,baseline=null,drawn='',saving=false,lost=null;
   const language=()=>bridge.language(),t=(en,zh)=>language()==='zh'?zh:en;
   const el=(tag,value)=>{const node=document.createElement(tag);if(value)node.textContent=value;return node;};
   const dirty=()=>{bridge.markDirty(true);const host=document.querySelector('#mail-rule-settings');if(host)bar(host);};
-  bridge.discardCleanupDraft=async()=>{draft=null;baseline=null;bridge.markDirty(false);globalThis.SuiteSettings?.refresh();};
+  bridge.discardCleanupDraft=async()=>{
+    const previous=lost;lost=null;draft=null;baseline=null;bridge.markDirty(false);globalThis.SuiteSettings?.refresh();
+    if(!previous)return;
+    const read=await bridge.abandon(Object.keys(previous),previous);drawn='';globalThis.SuiteSettings?.refresh();
+    if(!read)saved(t('Could not check what was saved. Reload to see it.','没能确认是否已保存。请刷新查看。'));
+  };
   bridge.renderSettings=container=>{
     if(!bridge.isDirty()||!draft){
       try{baseline=settings(bridge.getConfig()||{});draft=structuredClone(baseline);}
@@ -62,15 +68,18 @@ export function installMailSettings(bridge){
     const save=el('button',t('Save','保存'));save.type='button';save.id='mail-cleanup-save';save.className='btn primary';
     const cancel=el('button',t('Cancel','取消'));cancel.type='button';cancel.id='suite-mail-discard';cancel.className='btn';
     save.onclick=async()=>{
-      save.disabled=true;cancel.disabled=true;
-      try{await bridge.saveConfig(settings(draft),baseline);draft=null;baseline=null;drawn='';bridge.markDirty(false);globalThis.SuiteSettings?.refresh();saved(t('Saved. The next sort prepares a fresh list with these rules.','已保存。下次整理会按新规则重新列清单。'));}
-      catch{status.textContent=t('Could not save. Check your entries and connection, then retry.','没能保存。请检查输入和连接，再重试。');}
-      finally{save.disabled=false;cancel.disabled=false;}
+      // The fields are locked while the save runs: what was typed then would be drawn over by the saved values.
+      save.disabled=true;cancel.disabled=true;saving=true;lock(host,true);
+      const before=bridge.getConfig();let changed=[];
+      try{const value=settings(draft);changed=Object.keys(value).filter(k=>JSON.stringify(value[k])!==JSON.stringify(baseline[k]));await bridge.saveConfig(value,baseline);lost=null;draft=null;baseline=null;drawn='';saving=false;bridge.markDirty(false);globalThis.SuiteSettings?.refresh();saved(t('Saved. The next sort prepares a fresh list with these rules.','已保存。下次整理会按新规则重新列清单。'));}
+      catch{if(changed.length){lost={...lost};for(const k of changed)if(!(k in lost))lost[k]=before?.[k];}status.textContent=t('Could not save. Check your entries and connection, then retry.','没能保存。请检查输入和连接，再重试。');}
+      finally{saving=false;lock(host,false);save.disabled=false;cancel.disabled=false;}
     };
     cancel.onclick=async()=>{drawn='';await bridge.discardCleanupDraft();};
     actions.append(save,cancel);host.append(status,actions);bar(host);
-    if(!bridge.getConfig())for(const input of host.querySelectorAll('input,select,textarea'))input.disabled=true;
+    if(saving||!bridge.getConfig())lock(host,true);
   };
+  function lock(host,on){for(const input of host.querySelectorAll('input,select,textarea'))input.disabled=on||!bridge.getConfig();}
   function bar(host){const actions=host.querySelector('.mail-savebar');if(actions)actions.hidden=!bridge.isDirty();}
   // The form is drawn again after a save, so the confirmation goes into the new one.
   function saved(text){const status=document.querySelector('#mail-rule-settings .review-status');if(status)status.textContent=text;}

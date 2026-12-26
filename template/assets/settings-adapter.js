@@ -1,6 +1,7 @@
 /* Headersort: repository-managed mail and backend-only AI; no browser Anthropic credential. */
 (() => {
   const C=HubSettingsContract,R=HubSettingsRuntime,H=SuiteSettingsHelpers,kit=H.kitPreferences('Mail-Sorter');
+  let drawnFrom='';document.addEventListener('headersort-data',()=>{if(drawnFrom&&document.querySelector('#suite-settings')?.open&&!mailCleanupDirty&&!saving.size&&JSON.stringify(CONF)!==drawnFrom)queueMicrotask(()=>SuiteSettings.refresh());});
   const gear=document.getElementById('nl-settings-button'),saving=new Set(),dirtySwitch=(key,on)=>saving[on?'add':'delete'](key);
   // A switch flipped while the page still reads or saves waits for that, then saves once.
   const whenIdle=run=>{let waiting=false;return async()=>{if(waiting)return;waiting=true;try{while(R.pending)await new Promise(next=>setTimeout(next,60));await run();}finally{waiting=false;}};};
@@ -18,6 +19,8 @@
     dataMode:'repository',
     backupHelp:{en:'Mail, sorting settings, cleanup choices and Undo records stay in your private data repository. This digest is not a complete mailbox backup. Review cleanup on Today and find Undo in Changes. Reset only changes this app’s palette and single-key shortcuts.',zh:'邮件、分类配置、清理审核、批准与撤销记录由私有数据仓库管理。摘要不是完整邮箱备份。在「今天」确认清理，到「改动」撤销。重置仅恢复此应用的配色与单键快捷键。'},
     appControls(container,settings){
+      // Opened while the page was still reading, or before a newer file arrived: draw again from what is there now.
+      drawnFrom=JSON.stringify(CONF);
       // One setting, one row. A switch saves at once; while a save runs it is busy, and if it fails it goes back and says so in its row.
       const row=(id,holder)=>{
         let box=container.querySelector('#'+holder);if(box)return box;
@@ -35,7 +38,11 @@
             if(!allowed()||mailCleanupDirty||!CONF){input.checked=on();say(T('请先保存或取消下面改过的清理规则。','Save or cancel the changed cleanup rules first.'));return;}
             const before=CONF[key],was=on();dirtySwitch(key,true);
             try{await R.track(async()=>{if(was!==input._base)throw new C.SettingsError('conflict');CONF={...CONF,[key]:next};await write(message);render();});say(T('已保存','Saved'));}
-            catch{CONF={...CONF,[key]:before};render();say(T('没有保存，开关已退回。请刷新后再试。','Not saved, switched back. Reload and try again.'));}
+            catch{
+              // What the file holds decides what the row says: a write without an answer may have arrived.
+              const read=await HeadersortBoard.abandon([key],{[key]:before});
+              say(!read?T('没能确认是否保存。请刷新查看。','Not confirmed. Reload to see what is saved.'):on()===next?T('已保存','Saved'):T('没有保存，开关已退回。请刷新后再试。','Not saved, switched back. Reload and try again.'));
+            }
             finally{dirtySwitch(key,false);}
           })().finally(()=>{delete input.dataset.saving;input.removeAttribute('aria-busy');input.checked=on();input._base=input.checked;input.disabled=!allowed()||!CONF;SuiteSettings.refresh();});
         };
