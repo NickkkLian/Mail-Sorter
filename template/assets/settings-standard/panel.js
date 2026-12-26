@@ -20,6 +20,8 @@
   document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!['Tab','Enter',' ','Escape'].includes(e.key)&&!e.key.startsWith('Arrow'))return;inputMode='keyboard';if(dialog.open)dialog.dataset.openInput=inputMode;},true);
   const dialog=document.createElement('dialog');dialog.className='suite-panel';dialog.id='suite-settings';dialog.setAttribute('aria-labelledby','suite-settings-title');document.body.append(dialog);
   const size=n=>n<1024?n+' B':n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1)+' MB';
+  // An app's own storage list counts in bytes; from 1 KB up it is shown as KB or MB.
+  new MutationObserver(()=>{for(const node of dialog.querySelectorAll('#suite-data-extra dd')){const text=node.textContent,next=text.replace(/([\d,]+) ?(bytes|字节)/g,(all,n)=>{const count=Number(n.replace(/,/g,''));return count<1024?all:size(count);});if(next!==text)node.textContent=next;}}).observe(dialog,{childList:true,subtree:true});
   const readable=s=>String(s).replace(/([\d,]+) ?(bytes|字节)/g,(_,n)=>size(Number(n.replace(/,/g,''))));
   const portalURL=C.hosted?C.settingsManager || (window.__SETTINGS_TEST__===true&&C.writesAllowed(location.origin,true)?location.origin+'/?app='+encodeURIComponent(A.app)+'#keys-and-connections':''):'';
   const button=(id,en,zh)=>`<button type="button" id="${id}" ${id==='suite-export'&&A.canBackup&&!A.canBackup()||id==='suite-import-backup'&&A.canImport&&!A.canImport()?'disabled':''}>${tr(en,zh)}</button>`;

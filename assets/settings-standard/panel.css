@@ -57,7 +57,7 @@
 .suite-panel.suite-panel .suite-panel-body input[type=checkbox]:checked::before{translate:18px}
 .suite-panel.suite-panel .suite-panel-body input[type=checkbox]:disabled{opacity:.45;cursor:default}
 .suite-panel.suite-panel .suite-panel-body input[type=checkbox][aria-busy=true]{cursor:progress}
-.suite-panel.suite-panel .suite-panel-body :is(button,a.btn){margin:4px 0}
+.suite-panel.suite-panel .suite-panel-body :is(button,a.btn){margin-top:4px;margin-bottom:4px}
 .suite-panel.suite-panel .suite-panel-body :is(button,a)+:is(button,a){margin-left:8px}
 .suite-panel.suite-panel .suite-panel-body .suite-actions{margin-top:8px;column-gap:8px;row-gap:0}
 .suite-panel.suite-panel .suite-panel-body .suite-actions>*{margin-left:0;margin-right:0}
@@ -78,3 +78,6 @@
 .suite-panel .suite-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .suite-panel.suite-panel [hidden]{display:none!important}
 .suite-panel.suite-panel #suite-ai-model+p{display:none}
+.suite-panel.suite-panel .suite-panel-body select+button{margin-top:8px}
+.suite-panel.suite-panel .suite-panel-body #suite-ai-model~a{display:inline-block;margin-top:8px}
+.suite-panel.suite-panel .suite-panel-body #suite-data-extra select{margin-bottom:8px}
