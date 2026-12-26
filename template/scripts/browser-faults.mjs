@@ -103,6 +103,12 @@ const tests={
     assert.equal(s.gh.file('mail/dealt-queue.json').requests[0].items.length,150);
     assert.match(await s.page.locator('#bulk').innerText(),/Mark these 75 done/,'only mail that will change is counted');return s;
   },
+  async a_slow_first_read_says_loading_and_not_set_up(){
+    const held=gate(),s=await site({hold:held,place:'sorted'});await s.page.waitForFunction(()=>window.Mailroom&&window.HeadersortBoard?.loading());
+    assert.equal(await s.page.locator('#setupBox').isVisible(),false,'the setup steps are for a mailbox that is not set up');
+    assert.match(await s.page.locator('main').innerText(),/^\s*(Headersort\s*)?Getting your mail…\s*$/);
+    held.open();await s.ready();assert.equal(await s.page.locator('#sorted-view .mail').count(),1);return s;
+  },
   async settings_opened_during_the_first_read_becomes_usable(){
     const held=gate(),s=await site({config:{protected:{senders:['keep@service.example'],domains:[],labels:[]}},hold:held});
     await s.page.waitForFunction(()=>window.SuiteSettings&&window.HeadersortBoard?.renderSettings);await s.openSettings();held.open();await s.ready();

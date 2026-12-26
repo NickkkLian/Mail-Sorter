@@ -2,7 +2,7 @@
 <html lang="en" data-suite-scale="fluid">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3zLLbLXBlNx34slDVnv9zr94g8i+6uj1q9Pt67qLNQo=' 'sha256-9Q4lbDxmkKa0OiSEdhM3shTqoTB8RwPSia5TbLdwrmM=' 'sha256-/46Bqio80s2CmyDlRf/EpQl8JTXxfme0gW3U/eVA6y4=' 'sha256-1rv1uu7vJaIdhCvQJx2Z1dtuGdtwmPdvBZMu1pwJ0bo='; connect-src https://api.github.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3zLLbLXBlNx34slDVnv9zr94g8i+6uj1q9Pt67qLNQo=' 'sha256-9Q4lbDxmkKa0OiSEdhM3shTqoTB8RwPSia5TbLdwrmM=' 'sha256-/46Bqio80s2CmyDlRf/EpQl8JTXxfme0gW3U/eVA6y4=' 'sha256-nvAIhj2u5xkp0BQldqnpSxdr28UNmD469o0QqEb8W4g='; connect-src https://api.github.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <script>/*zoom-unit*/(function(){try{if(!window.matchMedia||!matchMedia("(hover: hover) and (pointer: fine)").matches)return;var r=document.documentElement;function s(){if(outerWidth>0)r.style.setProperty("--win-w",outerWidth+"px")}s();["resize","load","pageshow"].forEach(function(e){addEventListener(e,s)})}catch(e){}})();</script>
 <script src="assets/settings-standard/core.js"></script>
 <script>/* appearance boot — runs before any stylesheet so the stored palette and light/dark apply on the first paint */(function(){try{var d=document.documentElement,L=window.localStorage,t=L.getItem(HubSettingsContract.preferenceKey("nl-theme")),s=L.getItem(HubSettingsContract.preferenceKey("nl-scheme"));if(s===null){var o=L.getItem(HubSettingsContract.preferenceKey("theme"))||L.getItem(HubSettingsContract.preferenceKey("qm-theme"));if(o==='dark'||o==='light')s=o;}if(t==='paper'||t==='ink')d.setAttribute('data-theme',t);if(s==='dark'||s==='light')d.setAttribute('data-scheme',s);}catch(e){}})();</script>
@@ -17,7 +17,7 @@
 <link rel="manifest" href="app.webmanifest">
 
 <link rel="stylesheet" href="assets/settings-standard/panel.css?v=ea33c6c10c9a">
-<link rel="stylesheet" href="assets/settings-adapter.css?v=28d89206db1c">
+<link rel="stylesheet" href="assets/settings-adapter.css?v=6689a6058933">
 <link rel="stylesheet" href="assets/settings-standard/entry.css">
 <link rel="stylesheet" href="assets/settings-entry.css">
 <link rel="stylesheet" href="assets/settings-standard/save-status.css">
@@ -27,7 +27,7 @@
 <script src="assets/github-request-limit.js?v=97c43397e255"></script>
 <script src="assets/unsaved-copy.js?v=ae03e46ffe9c"></script>
 <link rel="stylesheet" href="assets/settings-standard/scale.css?v=1.0.0">
-<link rel="stylesheet" href="board/mailroom.css?v=6f0681489b20">
+<link rel="stylesheet" href="board/mailroom.css?v=182ef870fe92">
 </head>
 <body>
 <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
@@ -651,9 +651,9 @@ const I18N={
   setT:{zh:'连接你的私有数据仓库',en:'Connect your private data repo'},
   setHint:{zh:'令牌只存在这个浏览器里（<code>localStorage</code>），只需要对<b>你的数据仓库</b>的 Contents 读写权限。',en:'The token is stored only in this browser (<code>localStorage</code>) and needs Contents read/write on <b>your data repo</b> — nothing else.'},
   saveConnect:{zh:'保存并连接',en:'Save & connect'},
-  setupT:{zh:'还没配置 —— 三步开通（一次性，约 5 分钟）',en:'Not set up yet — three one-time steps (about 5 minutes)'},
-  setupB:{zh:'<li><b>1</b><span>Google 账号 → 安全 → 两步验证 → 应用专用密码 → 生成一个。</span></li><li><b>2</b><span>把 <code>template/</code> 拷进<b>你的数据仓库</b>，在 Settings → Secrets and variables → Actions 添加 <code>GMAIL_USER</code>、<code>GMAIL_APP_PASSWORD</code>、<code>ANTHROPIC_API_KEY</code>。</span></li><li><b>3</b><span>Actions → 运行邮件工作流；想把现有收件箱一次整理完就填 backfill_days。之后它每天自己跑，这里点「刷新」即可。</span></li>',
-         en:'<li><b>1</b><span>Google Account → Security → 2-Step Verification → App passwords → create one.</span></li><li><b>2</b><span>Copy <code>template/</code> into <b>your private data repo</b> and add <code>GMAIL_USER</code>, <code>GMAIL_APP_PASSWORD</code> and <code>ANTHROPIC_API_KEY</code> under Settings → Secrets and variables → Actions.</span></li><li><b>3</b><span>Actions → run the mail workflow; set backfill_days to sort the existing inbox in one pass. It then runs on its own — press Refresh here.</span></li>'},
+  setupT:{zh:'三步开通，约 5 分钟',en:'Set up in three steps, about 5 minutes'},
+  setupB:{zh:'<li><span>Google 账号 → 安全 → 两步验证 → 应用专用密码 → 生成一个。</span></li><li><span>把 <code>template/</code> 拷进<b>你的数据仓库</b>，在 Settings → Secrets and variables → Actions 添加 <code>GMAIL_USER</code>、<code>GMAIL_APP_PASSWORD</code>、<code>ANTHROPIC_API_KEY</code>。</span></li><li><span>Actions → 运行邮件工作流；想把现有收件箱一次整理完就填 backfill_days。之后它每天自己跑，这里点「刷新」即可。</span></li>',
+         en:'<li><span>Google Account → Security → 2-Step Verification → App passwords → create one.</span></li><li><span>Copy <code>template/</code> into <b>your private data repo</b> and add <code>GMAIL_USER</code>, <code>GMAIL_APP_PASSWORD</code> and <code>ANTHROPIC_API_KEY</code> under Settings → Secrets and variables → Actions.</span></li><li><span>Actions → run the mail workflow; set backfill_days to sort the existing inbox in one pass. It then runs on its own — press Refresh here.</span></li>'},
   digestT:{zh:'摘要去了哪里',en:'Where the digest went'},
   trendT:{zh:'近 7 天',en:'Last 7 days'},
   trendHint:{zh:'柱＝摘要里每天的邮件数；琥珀色部分需要处理。',en:'Bars are emails per day in the digest; the amber part needs action.'},
@@ -789,9 +789,9 @@ async function loadAll(){return HubSettingsRuntime.track(async()=>{/* settings w
 function loadErrorCard(){
   const box=$('loadError'); box.hidden=!LOAD_ERROR||DEMO;
   if(box.hidden){ box.innerHTML=''; return; }
-  box.innerHTML=`<h2>${T('没能读到你的摘要','Could not load your digest')}</h2><p>${esc(LOAD_ERROR.reason)} — ${esc(LOAD_ERROR.fix)}</p>
-    <p>${T('已保存的内容没有改动。请重试，读取完成后再继续。','Your saved work is unchanged. Retry to load it before continuing.')}</p>
-    <div class="row">${LOAD_ERROR.kind==='auth'?`<button class="btn btn-sm" type="button" data-act="openSettings">${T('打开设置','Open settings')}</button>`:`<button class="btn btn-sm" type="button" data-act="loadAll">${T('重试','Try again')}</button>`}</div>`;
+  box.innerHTML=`<h2>${T('没能读到你的邮件','Could not load your mail')}</h2><p>${esc(LOAD_ERROR.reason.replace(/[.。]$/,'')+T('。','. ')+LOAD_ERROR.fix)}</p>
+    <p>${T('已保存的内容没有改动。','Your saved work is unchanged.')}</p>
+    <div class="actions">${LOAD_ERROR.kind==='auth'?`<button class="btn btn-sm" type="button" data-act="openSettings">${T('打开设置','Open settings')}</button>`:`<button class="btn btn-sm" type="button" data-act="loadAll">${T('重试','Try again')}</button>`}</div>`;
 }
 /* Category names come from YOUR config.json, so they are whatever you typed — often Chinese.
    The key is the stable identifier (the model classifies into keys, not labels), so the board
@@ -915,7 +915,7 @@ function renderPage(){
   const on=CONF?.enabled!==false;
   ['togText','togTextPage'].forEach(id=>$(id).textContent=on?'Sorting on':'Sorting off');
   $('connectCard').hidden=DEMO||configured();
-  $('setupBox').hidden=!(configured()&&!MAIL&&!DEMO&&!LOAD_ERROR);
+  $('setupBox').hidden=!(configured()&&LOADED&&!REFRESHING&&!MAIL&&!DEMO&&!LOAD_ERROR);
   loadErrorCard();
   const pill=$('pill');pill.hidden=!DEMO;
   pill.firstChild.textContent=T('演示','Demo');$('pillLong').textContent=T(' · 虚构邮件',' · fictional mail');
@@ -1007,6 +1007,6 @@ loadAll();
 <script src="assets/settings-adapter.js?v=7f7549618d54"></script>
 <script src="assets/save-status-bindings.js"></script>
 <script src="assets/settings-standard/panel.js?v=6158b37e29cb"></script>
-<script type="module" src="board/mailroom.mjs?v=b1bb75413925"></script>
+<script type="module" src="board/mailroom.mjs?v=ffe6d674a8c7"></script>
 </body>
 </html>

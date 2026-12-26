@@ -43,7 +43,8 @@ try{
   await page.locator('.tray .shelf').click();await page.locator('#cleanup-sheet[open]').waitFor();ok('the strip opens Choose');
   await page.locator('[data-command=close-sheet]').click();await page.locator('#cleanup-sheet[open]').waitFor({state:'detached'});
   await page.getByRole('button',{name:'Choose',exact:true}).click();await page.locator('#cleanup-sheet[open]').waitFor();
-  await page.locator('.sender-expand').first().click();assert(await page.locator('.review-item').count()>0);ok('Choose: a sender opens its mails');
+  const secondColumn=()=>page.locator('.senders').first().locator('> div').nth(1).evaluate(node=>node.innerText+'|'+node.offsetLeft),column=await secondColumn();
+  await page.locator('.sender-expand').first().click();assert(await page.locator('.review-item').count()>0);assert.equal(await secondColumn(),column);ok('Choose: a sender opens its mails, and the other columns stay where they are');
   const first=page.locator('.review-item input[type=checkbox]').first();await first.click();assert.equal(await number(page,'[data-command=approve]'),total-1);await first.click();ok('Choose: one mail can be kept');
   const rule=page.locator('[data-rule]').first();await rule.click();assert((await number(page,'[data-command=approve]'))<total);await rule.click();assert.equal(await number(page,'[data-command=approve]'),total);ok('Choose: a whole kind can be kept');
   assert.equal(await page.locator('[data-command=reload-review]').count(),1);await page.locator('#cleanup-panel [data-command=reload-review]').click();await page.locator('#cleanup-sheet[open]').waitFor();ok('Choose: Refresh the list');
@@ -86,7 +87,7 @@ try{
   await page.locator('#mailbox-filter').selectOption('secondary');assert(await page.locator('.mail .mailbox-dot.secondary').count()===await page.locator('#list .mail').count());ok('All mail: mailbox filter and mark');
   await page.locator('#mailbox-filter').selectOption('all');await page.locator('#mail-details-toggle').click();assert(await page.locator('.mail .entry-details').count()>0);ok('All mail: show mail details');
   await page.locator('[data-command=bulk]').click();await page.waitForFunction(()=>[...document.querySelectorAll('#list [data-command=done]')].every(node=>node.disabled));ok('All mail: mark the shown mail done');
-  await page.locator('#clear-filters').click();await page.locator('#list .mail a.subj').first().click();assert.match(await text(page,'#toast'),/fictional/);ok('All mail: a subject opens Gmail');
+  assert.equal(await page.locator('#clear-filters').isVisible(),false);await page.locator('#list [data-command=clear]').click();await page.locator('#list .mail a.subj').first().click();assert.match(await text(page,'#toast'),/fictional/);ok('All mail: a subject opens Gmail');
 
   await page.locator('[data-place=rules]').click();assert.equal(await page.locator('#rules-view .ln').count(),7);
   await settingsOpens(page,'Change the rules','settings-cleanup');await settingsOpens(page,'Edit the list','settings-protected');
