@@ -2,14 +2,14 @@
 <html lang="en" data-suite-scale="fluid">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3zLLbLXBlNx34slDVnv9zr94g8i+6uj1q9Pt67qLNQo=' 'sha256-9Q4lbDxmkKa0OiSEdhM3shTqoTB8RwPSia5TbLdwrmM=' 'sha256-/46Bqio80s2CmyDlRf/EpQl8JTXxfme0gW3U/eVA6y4=' 'sha256-dkDpNiHN+PpOYSTGBEFNMK1IrXh4hukJlUNNwpAetpA='; connect-src https://api.github.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3zLLbLXBlNx34slDVnv9zr94g8i+6uj1q9Pt67qLNQo=' 'sha256-9Q4lbDxmkKa0OiSEdhM3shTqoTB8RwPSia5TbLdwrmM=' 'sha256-/46Bqio80s2CmyDlRf/EpQl8JTXxfme0gW3U/eVA6y4=' 'sha256-0bE6bSmnaEwLPuwdM5ypSwm4VlPTJvMY9Zl/7b/KqhY='; connect-src https://api.github.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <script>/*zoom-unit*/(function(){try{if(!window.matchMedia||!matchMedia("(hover: hover) and (pointer: fine)").matches)return;var r=document.documentElement;function s(){if(outerWidth>0)r.style.setProperty("--win-w",outerWidth+"px")}s();["resize","load","pageshow"].forEach(function(e){addEventListener(e,s)})}catch(e){}})();</script>
 <script src="assets/settings-standard/core.js"></script>
 <script>/* appearance boot — runs before any stylesheet so the stored palette and light/dark apply on the first paint */(function(){try{var d=document.documentElement,L=window.localStorage,t=L.getItem(HubSettingsContract.preferenceKey("nl-theme")),s=L.getItem(HubSettingsContract.preferenceKey("nl-scheme"));if(s===null){var o=L.getItem(HubSettingsContract.preferenceKey("theme"))||L.getItem(HubSettingsContract.preferenceKey("qm-theme"));if(o==='dark'||o==='light')s=o;}if(t==='paper'||t==='ink')d.setAttribute('data-theme',t);if(s==='dark'||s==='light')d.setAttribute('data-scheme',s);}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Sort what matters. Review outdated mail before cleanup. Headersort: a scheduled Action writes a capped digest to your private repo; this board reads it.">
-<meta name="theme-color" content="#e8eae7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141518" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1424" media="(prefers-color-scheme: dark)">
 <title>Headersort</title>
 <link rel="icon" href="assets/app-logo/logo.svg" type="image/svg+xml">
 <link rel="icon" href="assets/app-logo/32.png" sizes="32x32" type="image/png">
@@ -35,8 +35,9 @@
   <div class="brand" aria-label="Headersort"><img class="app-logo" src="assets/app-logo/logo.svg" width="24" height="24" alt=""><b>Headersort</b></div>
   <nav class="places" aria-label="Places" id="places">
     <button type="button" data-place="today" aria-current="page">Today</button>
-    <button type="button" data-place="sorted">Sorted</button>
-    <button type="button" data-place="history">History</button>
+    <button type="button" data-place="sorted">All mail</button>
+    <button type="button" data-place="rules">Rules</button>
+    <button type="button" data-place="history">Changes</button>
   </nav>
   <span class="pill" id="pill">Demo<span id="pillLong"> · fictional mail</span></span>
   <div id="app-save-status"></div>
@@ -55,14 +56,18 @@
   <section class="setup card" id="setupBox" hidden><h2 data-i18n="setupT">Set up your mail</h2><ol class="steps" data-i18n-html="setupB"></ol></section>
   <section id="today-view"></section>
   <section id="sorted-view" hidden>
-    <h1 class="view-title" id="sorted-title">Sorted mail</h1>
-    <div id="filterRow" class="filter-toolbar">
-      <input type="search" id="q" placeholder="Search subject or sender…" aria-label="Search" data-i18n-ph="searchPh">
-      <details id="filter-menu" class="filter-menu"><summary id="filter-menu-label">Filters</summary><div class="filter-menu-body"><label for="mailbox-filter"><span class="sr-only" id="mailbox-filter-label">Mailbox</span><select id="mailbox-filter"><option value="all">All mailboxes</option></select></label>
-      <div class="filters" id="filter" role="group" aria-label="Folders"></div><button class="btn text-button" data-act="clearFilters" id="clear-filters">Clear filters</button><button class="btn text-button" data-command="mail-details" id="mail-details-toggle">Show mail details</button></div></details>
+    <h1 class="view-title" id="sorted-title">All mail</h1>
+    <p class="sub" id="sorted-count"></p>
+    <div id="filterRow" class="bar">
+      <input type="search" id="q" placeholder="Sender or subject" aria-label="Search" data-i18n-ph="searchPh">
+      <label for="mailbox-filter"><span class="sr-only" id="mailbox-filter-label">Mailbox</span><select id="mailbox-filter"><option value="all">All mailboxes</option></select></label>
+      <button type="button" class="btn" data-command="bulk" data-focus="bulk" id="bulk" hidden></button>
+      <button type="button" class="btn bare" data-act="clearFilters" id="clear-filters" hidden>Clear filters</button>
+      <button type="button" class="btn bare" data-command="mail-details" id="mail-details-toggle">Show mail details</button>
     </div>
-    <div class="sorted-layout"><div id="list"></div><aside id="sorted-summary"></aside></div>
+    <div class="allgrid"><nav class="kinds" id="filter" aria-label="Folders"></nav><div><div id="list"></div><p class="sub" id="sorted-note"></p></div></div>
   </section>
+  <section id="rules-view" hidden></section>
   <section id="history-view" hidden></section>
   <span id="togBtn" hidden><span id="togText"></span></span><span id="togBtnPage" hidden><span id="togTextPage"></span></span>
 </main>
@@ -652,7 +657,7 @@ const I18N={
   digestT:{zh:'摘要去了哪里',en:'Where the digest went'},
   trendT:{zh:'近 7 天',en:'Last 7 days'},
   trendHint:{zh:'柱＝摘要里每天的邮件数；琥珀色部分需要处理。',en:'Bars are emails per day in the digest; the amber part needs action.'},
-  searchPh:{zh:'搜主题或发件人…',en:'Search subject or sender…'},
+  searchPh:{zh:'发件人或主题',en:'Sender or subject'},
   aboutT:{zh:'关于这个看板',en:'About this board'},
   aboutD:{zh:'演示模式下所有邮件都是虚构的、地址都以保留的 .example 结尾；不抓取、不发送。连接后，看板读取私有摘要，保存设置、审批和撤销请求；后台重新核验后才改动邮件。',en:'In demo mode every email is fictional and every address ends in the reserved .example TLD; nothing is fetched and nothing is sent. Connected, this board reads private metadata and writes settings, approval selections and undo requests. Mail changes only in the runner after revalidation.'},
   nvT:{zh:'这里验证不了的',en:'Not verified here'},
@@ -912,19 +917,29 @@ function makeDemo(){
   const now=new Date();now.setUTCHours(15,2,0,0);
   if(now.getTime()>Date.now())now.setUTCDate(now.getUTCDate()-1);
   const folders=['people','finance','official','travel','security','school','job','health','other'];
+  // [from, subject, folder, needs you, reason, Chinese reason]
   const examples=[
-    ['billing@utility.example','Invoice 88213 due Friday','finance','Due date in the subject','周五到期，需要付款'],
-    ['landlord@rent.example','Re: Saturday repairs','people','A question waiting for your answer','房东在等你答复'],
-    ['notices@tax-office.example','Confirm your tax residency by Nov 12','official','A deadline to confirm your details','税务资料需在截止日前确认'],
-    ['ci@build.example','Build #4471 failed on main','job','The latest build needs a fix','最新构建失败，需要修复'],
-    ['library@campus.example','Overdue book','school','The return date has passed','借书已过归还日期']
+    ['Northwind Robotics <talent@northwind.example>','Interview for the Data Analyst position','job',true,'An interview time is waiting','面试时间待确认'],
+    ['Lumen Studio <hiring@lumen.example>','Re: Office assistant, your application','people',true,'An employer replied','雇主回信了'],
+    ['Fernhill Labs <careers@fernhill.example>','Update on your job application to Fernhill Labs','job',true,'News about your application','申请有新进展'],
+    ['notices@tax-office.example','Confirm your tax residency by Nov 12','official',true,'A deadline to confirm your details','税务资料需在截止日前确认'],
+    ['billing@utility.example','Invoice 88213 due Friday','finance',true,'Due date in the subject','周五到期，需要付款'],
+    ['landlord@rent.example','Re: Saturday repairs','people',true,'A question waiting for your answer','房东在等你答复'],
+    ['library@campus.example','Overdue book','school',true,'The return date has passed','借书已过归还日期'],
+    ['City Clinic <frontdesk@clinic.example>','Please confirm your appointment','health',true,'Waiting for your confirmation','等你确认'],
+    ['Harbor Foods <no-reply@harbor.example>','Thank you for applying to Harbor Foods','job',false,'Kept for your records','留存备查'],
+    ['Cedar Analytics <no-reply@cedar.example>','We received your application','job',false,'Kept for your records','留存备查'],
+    ['Maple Freight <jobs@maple.example>','Thanks for applying to Maple Freight','job',false,'Kept for your records','留存备查'],
+    ['Sam Rivera <sam@juniper.example>','Automatic reply: Office assistant','people',false,'Kept for your records','留存备查']
   ];
-  const subjects=['Your monthly statement is ready','Booking confirmed for next month','Your account details','Course registration confirmed','Application received','Appointment reminder','An update to your request','Your travel itinerary','Receipt for your records'];
+  // one of them was opened already, one is older than two weeks
+  const opened=new Set([6]),oldDays=new Map([[7,20]]);
+  const subjects=['Your monthly statement is ready','Booking confirmed for next month','Your account details','Course registration confirmed','Profile settings saved','Appointment reminder','An update to your request','Your travel itinerary','Receipt for your records'];
   const items=Array.from({length:300},(_,i)=>{
     const sample=examples[i],box=i===0||i===2||i===4||i>4&&i%2===0?'primary':'secondary';
     return {gmailId:String(7000+i),threadId:String(17000+i),mailbox:box,mailbox_address:box==='primary'?'me@inbox.example':'shop@inbox.example',
-      subject:sample?.[1]||subjects[i%subjects.length],from:sample?.[0]||'updates'+i+'@service.example',date:new Date(now-i*7200000).toISOString(),category:sample?.[2]||folders[i%folders.length],
-      action:i<5,reason:sample?.[3]||'Kept for your records',reason_zh:sample?.[4]||'留存备查',reason_en:sample?.[3]||'Kept for your records',unread:i<225,primary:true,msgid:'<mail-'+i+'@inbox.example>'};
+      subject:sample?.[1]||subjects[i%subjects.length],from:sample?.[0]||'updates'+i+'@service.example',date:new Date(now-(oldDays.has(i)?oldDays.get(i)*86400000:i*7200000)).toISOString(),category:sample?.[2]||folders[i%folders.length],
+      action:sample?.[3]===true,reason:sample?.[4]||'Kept for your records',reason_zh:sample?.[5]||'留存备查',reason_en:sample?.[4]||'Kept for your records',unread:i<225&&!opened.has(i),primary:true,msgid:'<mail-'+i+'@inbox.example>'};
   });
   const inbox_history=['primary','secondary'].flatMap(mailbox=>Array.from({length:14},(_,i)=>({at:new Date(now-(13-i)*86400000).toISOString(),mailbox,inbox_unread_primary:(mailbox==='primary'?[612,612,612,490,490,360,360,241,241,180,180,132,108,94]:[288,288,288,260,260,224,224,199,199,175,175,159,145,131])[i],inbox_unread_all:mailbox==='primary'?150:220})));
   return {updated_at:now.toISOString(),keep_items:300,total_classified:1240,total_is_floor:true,items,inbox_history,

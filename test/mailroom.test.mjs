@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {nextSort,localTime,clockTime,historySpan,groupSenders,selectedImpact,projectedDrop,meterData,safetyCopy} from '../board/report.mjs';
+import {nextSort,localTime,historySpan,groupSenders,selectedImpact,projectedDrop,meterData,safetyCopy} from '../board/report.mjs';
 import {ReviewController} from '../board/review.mjs';
 import {DealtController} from '../board/dealt.mjs';
 import {createDemoRunner} from '../board/demo-runner.mjs';
@@ -17,11 +17,6 @@ function demoMail(){
   const source=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),start=source.indexOf('function makeDemo(){'),end=source.indexOf('const DEMO=',start);
   return vm.runInNewContext(source.slice(start,end)+';makeDemo()',{Date});
 }
-test('postmark clocks retain minutes and use the same local clock in either language',()=>{
-  assert.equal(clockTime('2026-11-05T15:02:00Z','America/Vancouver'),'8:02');
-  assert.equal(clockTime('2026-11-06T03:02:00Z','America/Vancouver'),'20:02');
-  assert.equal(clockTime('bad','America/Vancouver'),'—');
-});
 test('trend labels describe the calendar span instead of the number of samples',()=>{
   assert.equal(historySpan([{at:'2026-10-23T15:00:00Z'},{at:'2026-11-05T15:00:00Z'}]),14);
   assert.equal(historySpan([{at:'2026-11-01T15:00:00Z'},{at:'2026-11-05T22:00:00Z'}]),5);
@@ -65,7 +60,7 @@ test('full demo applies and reverses approved cleanup twice through the real boa
   const mail=demoMail();let config=settings({enabled:true,second_mailbox_enabled:true});
   const bridge={getConfig:()=>config,saveConfig:async value=>{config=value;}},runner=createDemoRunner(bridge,mail),review=new ReviewController(runner.io),dealt=new DealtController(runner.io);
   await review.load();await dealt.load();
-  assert.equal(mail.items.length,300);assert.equal(mail.items.filter(item=>item.action).length,5);
+  assert.equal(mail.items.length,300);assert.equal(mail.items.filter(item=>item.action).length,8);
   assert.equal(mail.inbox_history.length,28);assert.equal(new Set(mail.inbox_history.map(row=>row.at)).size,14);
   assert.equal(review.data.proposal.items.length,64);assert.equal(groupSenders(review.data.proposal.items).length,23);
   assert.equal(new Set(review.data.proposal.items.map(item=>item.rule)).size,3);assert.equal(review.data.journal.runs.length,8);

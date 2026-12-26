@@ -2,29 +2,42 @@ import {ReviewController,undoStatus} from './review.mjs';
 import {DealtController} from './dealt.mjs';
 import {mailKey,mailboxOf} from '../mail/scripts/mailbox-key.mjs';
 import {ruleName} from './cleanup-copy.mjs';
-import {nextSort,localTime,clockTime,historySpan,groupSenders,selectedImpact,projectedDrop,meterData,safetyCopy,senderAddress,senderName} from './report.mjs';
+import {nextSort,localTime,historySpan,groupSenders,selectedImpact,projectedDrop,meterData,safetyCopy,senderAddress,senderName} from './report.mjs';
+import {todayGroups} from './kinds.mjs';
+import rulesData from '../mail/scripts/rule-data.mjs';
 import {createDemoRunner} from './demo-runner.mjs';
 import {installMailSettings} from './mail-settings.mjs';
 
 const bridge=globalThis.HeadersortBoard;
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const clock='<svg class="clock-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const svg=path=>`<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+const clock=svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
+const warn=svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/>');
+const lock=svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>');
+const out=svg('<path d="M7 17 17 7M8 7h9v9"/>');
+const check=svg('<path d="m5 12 5 5 9-10"/>');
+const down=svg('<path d="m6 9 6 6 6-6"/>');
+const chevron=svg('<path d="m9 6 6 6-6 6"/>');
+const back=svg('<path d="m15 6-6 6 6 6"/>');
+const undoIcon=svg('<path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10"/>');
 const globe='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/></svg>';
 const runner=bridge.demo?createDemoRunner(bridge,bridge.getMail()):null;
 const io=runner?.io||bridge,review=new ReviewController(io),dealt=new DealtController(io);
 let loaded=false,busy=false,loading=null,error='',showAll=false,historyLimit=30,historyMailbox='all',expanded=new Set(),opener=null,openerKey=null,closingTimer=null;
-let optimisticApproval=null,lastUndo=null,toastTimer=null,goPrefix=false,showDone=false,showMailDetails=false;
-const optimisticDone=new Set(),oldMeters=new Map(),meterTimers=new Map(),meterChanges=new Map();
+let optimisticApproval=null,lastUndo=null,toastTimer=null,goPrefix=false,showMailDetails=false,fold='';
+const optimisticDone=new Set(),openMail=new Set();
 const t=(en,zh)=>bridge.language()==='zh'?zh:en;
 const locale=()=>bridge.language()==='zh'?'zh-CN':'en-US';
 const formatTime=value=>localTime(value,bridge.language());
 const formatDay=value=>Number.isFinite(new Date(value).getTime())?new Intl.DateTimeFormat(locale(),{month:'short',day:'numeric'}).format(new Date(value)):'—';
+const when=value=>new Date(value).toDateString()===new Date().toDateString()?formatTime(value):formatDay(value);
+const count=(n,one,more,zh)=>t(n===1?one:more,zh);
 const next=()=>nextSort(bridge.getConfig()?.sort_schedule_utc||bridge.getMail()?.sort_schedule_utc);
 const sortTime=()=>next()?formatTime(next()):t('the next sort','下次整理');
 const atSort=()=>next()?t('at the '+formatTime(next())+' sort','在 '+formatTime(next())+' 整理时'):t('at the next sort','下次整理时');
 const freshListCopy=()=>next()?t('The next sort, about '+sortTime()+', prepares a fresh list. Approve then.','下次约 '+sortTime()+' 整理时重列清单，之后才能确认。'):t('The next sort prepares a fresh list. Its time is unavailable. Approve then.','下次整理会重新列清单，时间暂不可用。新清单出来后才能确认。');
-let place=(()=>{const params=new URLSearchParams(location.search),requested=params.get('place');return ['today','sorted','history'].includes(requested)?requested:params.has('filter')||params.has('q')||params.has('mailbox')?'sorted':'today';})();
+let place=(()=>{const params=new URLSearchParams(location.search),requested=params.get('place');return ['today','sorted','rules','history'].includes(requested)?requested:params.has('filter')||params.has('q')||params.has('mailbox')?'sorted':'today';})();
 const requestStatus=id=>optimisticDone.has(id)?'queued':dealt.status(id);
 const effectiveReview=()=>optimisticApproval?{queued:true,consumed:false,data:{...review.data,approval:{...review.data.approval,selected:[...optimisticApproval]}}}:review;
 const dropFor=mailbox=>mailboxOff(mailbox)?0:projectedDrop({mail:bridge.getMail()||{items:[]},mailbox,review:effectiveReview(),dealt:{status:requestStatus},markRead:bridge.getConfig()?.mark_dealt_read!==false,mode:meterData(bridge.getMail()||{items:[]},mailbox,{demo:bridge.demo}).available?'primary':'digest'});
@@ -42,7 +55,7 @@ function preserveFocus(fn){
 
 function setPlace(value,{focus=false}={}){
   place=value;const url=new URL(location.href);if(value==='today')url.searchParams.delete('place');else url.searchParams.set('place',value);history.replaceState(null,'',url);
-  render();if(focus){const target=$(value+'-view').querySelector('h2,summary,input');target?.setAttribute('tabindex','-1');target?.focus();}
+  render();if(focus){const target=$(value+'-view').querySelector('h1,h2,summary,input');target?.setAttribute('tabindex','-1');target?.focus();}
 }
 
 function announce(message,undo=null,isError=false){
@@ -72,37 +85,20 @@ async function perform(action,{paint=true}={}){
   }finally{busy=false;optimisticDone.clear();optimisticApproval=null;render();if($('cleanup-sheet').open)renderSheet();}
 }
 
-function animateEntries(before){
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  for(const entry of document.querySelectorAll('.need-entry')){
-    const old=before.get(entry.dataset.id),current=entry.getBoundingClientRect();
-    if(old&&(old.x!==current.x||old.y!==current.y))entry.animate([{transform:`translate(${old.x-current.x}px,${old.y-current.y}px)`},{transform:'translate(0,0)'}],{duration:200,easing:'cubic-bezier(.23,1,.32,1)'});
-  }
-}
-
 async function mark(items){
   if(noWrite()||!items.length)return;
-  const before=new Map([...document.querySelectorAll('.need-entry')].map(node=>[node.dataset.id,node.getBoundingClientRect()]));
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const item of items){
-    const entry=[...document.querySelectorAll('.need-entry')].find(node=>node.dataset.id===mailKey(item));if(!entry)continue;
-    const ghost=entry.cloneNode(true),box=entry.getBoundingClientRect();ghost.setAttribute('aria-hidden','true');
-    Object.assign(ghost.style,{position:'fixed',left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px',pointerEvents:'none',zIndex:'6'});
-    document.body.append(ghost);ghost.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(8px)'}],{duration:160,easing:'cubic-bezier(.23,1,.32,1)'}).finished.finally(()=>ghost.remove());
-  }
   for(const item of items)optimisticDone.add(mailKey(item));
-  const label=bridge.catLabel(items[0].category),read=bridge.getConfig()?.mark_dealt_read!==false;
   const message=items.length===1?t(`Done about ${sortTime()}; it stays in your inbox.`,`约 ${sortTime()} 生效，邮件仍留在收件箱。`):t(`${items.length} done about ${sortTime()}; they stay in your inbox.`,`${items.length} 封约 ${sortTime()} 生效，仍留在收件箱。`);
-  render();animateEntries(before);
+  render();
   const ok=await perform(()=>dealt.mark(items),{paint:false});
   if(ok){const request=dealt.requests.findLast(request=>items.some(item=>request.items.some(chosen=>mailKey(chosen)===mailKey(item))));announce(message,()=>undoRequest(request));}
 }
 
-async function approve(mailbox=sheetMailbox){
+async function approve(mailbox=sheetMailbox,only=null){
   if(noWrite(mailbox)||!review.selected.size||review.consumed||review.policyChanged)return;
-  const selected=new Set((review.data.proposal?.items||[]).filter(item=>(mailbox==='all'||mailboxOf(item)===mailbox)&&review.selected.has(mailKey(item))).map(mailKey));
+  const selected=new Set((review.data.proposal?.items||[]).filter(item=>(mailbox==='all'||mailboxOf(item)===mailbox)&&review.selected.has(mailKey(item))&&(!only||only.has(mailKey(item)))).map(mailKey));
   if(!selected.size)return;
   optimisticApproval=new Set([...(review.queued?review.data.approval.selected:[]),...selected]);render();
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.querySelector('.decision-line.pending')?.animate([{opacity:0},{opacity:1}],{duration:180,easing:'cubic-bezier(.23,1,.32,1)'});
   let accepted;
   const ok=await perform(async()=>{accepted=await review.approve({append:review.queued,selected});},{paint:false});
   if(ok){closeSheet();announce(t(`Approved. Mail changes ${atSort()}, after a fresh check.`,`已确认。${atSort()}会逐封重新核对，再按规则清理。`),()=>undoApproval(accepted));}
@@ -114,82 +110,99 @@ async function undoRun(id){const ok=await perform(()=>review.undo(id));if(ok)ann
 function stepLine(history){
   if(history.length<2)return '';
   const samples=history.slice(-14),values=samples.map(row=>row.inbox_unread_primary),max=Math.max(...values,1),min=Math.min(...values),range=Math.max(max-min,1);
-  const points=values.map((value,index)=>({x:4+index/(values.length-1)*392,y:4+(max-value)/range*28}));
+  const points=values.map((value,index)=>({x:4+index/(values.length-1)*392,y:4+(max-value)/range*48}));
   const path=points.map((point,index)=>index?`H${point.x}V${point.y}`:`M${point.x} ${point.y}`).join('');
-  const dots=points.filter((point,index)=>index===0||values[index]!==values[index-1]).map(point=>`<circle cx="${point.x}" cy="${point.y}" r="2"/>`).join('');
-  return `<svg class="step-line" viewBox="0 0 400 40" role="img" aria-label="${esc(t('Unread conversations after each sort','每次整理后的未读会话数'))}"><path d="${path}"/>${dots}</svg>`;
+  return `<svg class="step-line" viewBox="0 0 400 56" preserveAspectRatio="none" role="img" aria-label="${esc(t('Unread conversations after each sort','每次整理后的未读会话数'))}"><path d="${path}"/></svg>`;
 }
-
-function renderMeter(mail,mailbox){
-  const data=meterData(mail,mailbox,{demo:bridge.demo}),drop=dropFor(mailbox),prior=oldMeters.get(mailbox),value=data.value??'—';
-  let old='';
-  if(prior!==undefined&&prior!==value){
-    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    meterChanges.set(mailbox,{old:prior,value,reduced});
-    clearTimeout(meterTimers.get(mailbox));meterTimers.set(mailbox,setTimeout(()=>{meterChanges.delete(mailbox);document.querySelector('[data-meter="'+mailbox+'"] s,[data-meter="'+mailbox+'"] .meter-old')?.remove();},reduced?2000:240));
-  }
-  const priorChange=meterChanges.get(mailbox);
-  if(priorChange?.value===value)old=priorChange.reduced?'<s aria-hidden="true">'+esc(priorChange.old)+'</s>':'<span class="meter-old" aria-hidden="true">'+esc(priorChange.old)+'</span>';
-  oldMeters.set(mailbox,value);
-  const earliest=data.history[0],change=earliest&&data.value!==null?earliest.inbox_unread_primary-data.value:0;
-  const delta=earliest?t(`${Math.abs(change)} ${change<0?'more':'fewer'} since ${formatDay(earliest.at)}`,`比 ${formatDay(earliest.at)}${change<0?'多':'少'}了 ${Math.abs(change)}`):t('A trend appears after two counts','记录两次后显示变化');
-  const projection=drop&&data.value!==null?`<span class="projection">${esc(t(`about ${Math.max(0,data.value-drop)} after ${sortTime()}`,`${sortTime()} 整理后约剩 ${Math.max(0,data.value-drop)}`))}</span>`:'';
-  return `<article class="meter${bridge.loading()?' updating':''}" data-meter="${mailbox}" tabindex="0" aria-label="${esc(data.address||mailbox)}">
-    <div class="meter-number-block"><p class="meter-address">${esc(data.address||t('Mailbox','邮箱'))}</p><div class="meter-value" data-previous="${esc(prior??value)}">${old}<span>${esc(value)}</span></div><span class="meter-label sr-only">${esc(data.available?t('unread in Inbox','收件箱未读'):t('unread in the sorted list','已整理列表里的未读'))}</span></div>
-    <div class="meter-trend" title="${esc(delta)}">${stepLine(data.history)}${projection}</div>
-  </article>`;
-}
-
-function impactText(items,selected){
-  const impact=selectedImpact(items,selected),destination=[impact.archive?t(`Archive ${impact.archive}`,`归档 ${impact.archive} 封`):'',impact.trash?t(`Move ${impact.trash} to Trash`,`${impact.trash} 封移入垃圾箱`):''].filter(Boolean).join(' · ');
-  const count=impact.primary===null?t('How much the Inbox number drops depends on which tab they are in', '收件箱未读能少多少，取决于邮件在哪个标签页'):
-    t(`the Inbox number drops by about ${impact.primary}${impact.primary<impact.count?' · the rest are in other tabs or already read':''}`,`收件箱未读约少 ${impact.primary} 封${impact.primary<impact.count?' · 其余在其他标签页或已读':''}`);
-  return (destination||t('Select mail to clean up','请选择要清理的邮件'))+' · '+count+' · '+t('Undo from History','可在记录中撤销');
-}
-
-function decisionTitle(items){
-  const promotions=items.filter(item=>item.rule==='O4').length>items.length*.7,trash=items.every(item=>item.action==='trash'),archive=items.every(item=>item.action!=='trash');
-  return t(`${trash?'Trash':archive?'Archive':'Clean up'} ${items.length} ${promotions?'shop':'old'} emails`,`${trash?'移入垃圾箱':archive?'归档':'清理'} ${items.length} 封${promotions?'推广':'过期'}邮件`);
-}
+const boxName=address=>String(address||'').split('@')[0];
 function mailboxLabel(key){return meterData(bridge.getMail()||{items:[]},key,{demo:bridge.demo}).address||t('Mailbox','邮箱');}
-const disclosureIcon='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6h.01"/></svg>';
-function safetyInfo(items,selected,key){
-  return `<details class="safety-info" data-disclosure="${key}"><summary aria-label="${esc(t('How this is safe','清理安全说明'))}">${disclosureIcon}${esc(t('Safety','安全说明'))}</summary><div class="disclosure-body"><p class="safety">${esc(safetyCopy(items,bridge.language()))}</p><p>${esc(impactText(items,selected))}</p>${button(t('How it works','整理过程'),'how')}${keptSafe()}${sortDetails(bridge.getMail()||{},Object.keys(bridge.getMail()?.mailboxes||{primary:{}}))}</div></details>`;
+function renderMeter(mail,mailbox){
+  const data=meterData(mail,mailbox,{demo:bridge.demo}),drop=dropFor(mailbox),value=data.value??'—';
+  const earliest=data.history[0],change=earliest&&data.value!==null?earliest.inbox_unread_primary-data.value:0,span=historySpan(data.history);
+  const delta=earliest&&span?t(`${change===0?'No change':`${Math.abs(change)} ${change<0?'more':'fewer'}`} since ${formatDay(earliest.at)}`,change===0?`和 ${formatDay(earliest.at)} 一样多`:`比 ${formatDay(earliest.at)}${change<0?'多':'少'}了 ${Math.abs(change)}`):t('A trend appears after two counts','记录两次后显示变化');
+  const projection=drop&&data.value!==null?t(`About ${Math.max(0,data.value-drop)} after ${sortTime()}`,`${sortTime()} 整理后约剩 ${Math.max(0,data.value-drop)}`):'';
+  const name=boxName(data.address)||t('this mailbox','本邮箱');
+  return `<article class="meter${bridge.loading()?' updating':''}" data-meter="${esc(mailbox)}" tabindex="0" aria-label="${esc(data.address||mailbox)}">
+    <p class="lab">${esc(data.available?t(`Unread in ${name}`,`${name} 收件箱未读`):t(`Unread in the sorted list, ${name}`,`${name} 已整理列表里的未读`))}</p><p class="big meter-value">${esc(value)}</p>${stepLine(data.history)}
+    <p class="sub">${esc(delta)}${projection?`<br><span class="projection">${esc(projection)}</span>`:''}</p></article>`;
 }
+function incomingMeter(items){
+  const days=Array.from({length:14},(_,i)=>{const date=new Date(Date.now()-(13-i)*86400000);return {date,n:items.filter(item=>new Date(item.date).toDateString()===date.toDateString()).length};});
+  const top=Math.max(1,...days.map(day=>day.n)),sum=days.reduce((total,day)=>total+day.n,0),today=days[13].n;
+  return `<article class="meter"><p class="lab">${esc(t('New today, in this list','列表里今天的新邮件'))}</p><p class="big">${today}</p><svg class="incoming-chart" viewBox="0 0 405 56" preserveAspectRatio="none" role="img" aria-label="${esc(t('Mail received in the last 14 days','近 14 天收到的邮件'))}">${days.map((day,i)=>{const h=day.n?Math.max(2,day.n/top*56):0;return `<rect x="${i*29}" y="${56-h}" width="23" height="${h}"${i===13?' class="now"':''}><title>${esc(formatDay(day.date)+': '+day.n)}</title></rect>`;}).join('')}</svg><p class="sub">${esc(count(sum,`${sum} mail in the last 14 days`,`${sum} mails in the last 14 days`,`近 14 天 ${sum} 封`))}</p></article>`;
+}
+
 function conciseImpact(items,selected){
   const impact=selectedImpact(items,selected);
   return impact.primary===null?t('Inbox impact unknown','未读变化未知'):t(`unread drops by about ${impact.primary}`,`未读约减少 ${impact.primary}`);
 }
-function sortDetails(mail,boxes){
-  const at=mail.updated_at;
-  return `<details class="sort-details"><summary>${esc(at?t('Last sort '+formatTime(at),'上次整理 '+formatTime(at)):t('No sort recorded','还没有整理记录'))}<span class="phone-next-sort">${esc(next()?t('Next: about '+sortTime(),'下次约 '+sortTime()):t('Next sort time unavailable','下次时间暂不可用'))}</span>${disclosureIcon}</summary><div class="disclosure-body"><p>${esc(t('Scheduled times are approximate. GitHub can start a sort hours later.','计划时间仅供参考，GitHub 有时会晚几小时才开始整理。'))}</p>${boxes.map(key=>{const data=meterData(mail,key,{demo:bridge.demo}),first=data.history[0];return `<p><strong>${esc(data.address)}</strong><br>${esc(data.available?t('Same unread Primary-conversation count as Gmail Inbox.','与 Gmail 收件箱相同的主要标签页未读会话数。'):t('The Inbox count is unavailable. Only unread mail in the sorted list is counted.','暂时没有收件箱统计，只计算已整理列表里的未读邮件。'))}${first?'<br>'+esc(t(`${first.inbox_unread_primary-data.value} fewer since ${formatDay(first.at)}`,`比 ${formatDay(first.at)} 少 ${first.inbox_unread_primary-data.value}`)):''}</p>`;}).join('')}<div class="actions"><button type="button" class="btn" data-act="loadAll">${esc(t('Get the latest results','获取最新结果'))}</button><a class="btn" href="${esc(runLogURL())}" target="_blank" rel="noopener">${esc(t('Open the run log','打开运行记录'))}</a></div></div></details>`;
+function impactText(items,selected){
+  const impact=selectedImpact(items,selected),destination=[impact.archive?t(`Archive ${impact.archive}`,`归档 ${impact.archive} 封`):'',impact.trash?t(`Move ${impact.trash} to Trash`,`${impact.trash} 封移入垃圾箱`):''].filter(Boolean).join(' · ');
+  const inbox=impact.primary===null?t('How much the Inbox number drops depends on which tab they are in', '收件箱未读能少多少，取决于邮件在哪个标签页'):
+    t(`the Inbox number drops by about ${impact.primary}${impact.primary<impact.count?' · the rest are in other tabs or already read':''}`,`收件箱未读约少 ${impact.primary} 封${impact.primary<impact.count?' · 其余在其他标签页或已读':''}`);
+  return (destination||t('Select mail to clean up','请选择要清理的邮件'))+' · '+inbox+' · '+t('Undo from Changes','可在「改动」里撤销');
+}
+const disclosureIcon=svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>');
+function safetyInfo(items,selected,key){
+  return `<details class="safety-info" data-disclosure="${key}"><summary aria-label="${esc(t('How this is safe','清理安全说明'))}">${disclosureIcon}${esc(t('Safety','安全说明'))}</summary><div class="disclosure-body"><p class="safety">${esc(safetyCopy(items,bridge.language()))}</p><p>${esc(impactText(items,selected))}</p>${button(t('How it works','整理过程'),'how')}${keptSafe()}</div></details>`;
+}
+const SHORT_RULE={O1:['one-time codes','验证码'],O2:['shipping notices','物流通知'],O3:['past events','过期活动'],O4:['shop offers','促销'],O5:['newsletters','订阅邮件'],O6:['app notices','应用通知'],O7:['sign-in notices','登录提醒']};
+function kindsLine(items){
+  const names=[...new Set(items.map(item=>item.rule))].sort().map(rule=>SHORT_RULE[rule]?.[bridge.language()==='zh'?1:0]).filter(Boolean);
+  if(!names.length)return '';
+  const list=names.length>3?[...names.slice(0,2),t(`${names.length-2} other kinds`,`另外 ${names.length-2} 类`)]:names;
+  const joined=bridge.language()==='zh'?list.join('、'):list.length>1?list.slice(0,-1).join(', ')+' and '+list.at(-1):list[0];
+  return t('Old '+joined,'过期的'+joined);
 }
 
-function renderDecisions(){
-  if(!loaded)return `<p class="decision-line">${esc(error||t('Getting the latest cleanup list…','正在获取最新清理清单…'))}</p>`;
-  const proposal=review.data.proposal;
-  if(review.policyChanged){const mailbox=mailboxOf(proposal?.items?.[0]||{});return `<div class="decision-line pending">${clock}<span>${esc(freshListCopy())}</span><button type="button" class="btn" disabled>${esc(t('Waiting for a fresh list','等待新清单'))}</button>${button(t('Review status','查看清单状态'),'review',`data-focus="review-${mailbox}" data-mailbox="${mailbox}"`)}${button(t('Get the latest list','获取最新清单'),'reload-review')}</div>`;}
-  if(!proposal||!proposal.items.length||review.consumed)return `<p class="decision-line">${clock}${esc(t(`Nothing waiting for your yes. The next list comes with ${sortTime()}.`,`没有等你确认的。下次清单会在${sortTime()}整理时准备。`))}</p>`;
-  return [...new Set(proposal.items.map(mailboxOf))].map(mailbox=>{
-    const items=proposal.items.filter(item=>mailboxOf(item)===mailbox),selected=new Set(items.map(mailKey));
-    const approved=optimisticApproval||new Set(review.queued?review.data.approval.selected:[]),approvedCount=items.filter(item=>approved.has(mailKey(item))).length;
-    if(approvedCount)return `<div class="decision-line pending">${clock}<span>${esc(t(`Approved ${approvedCount} in ${mailboxLabel(mailbox)}. Changes ${atSort()}.`,`已确认 ${mailboxLabel(mailbox)} 中的 ${approvedCount} 封，${atSort()}清理。`))}</span>${button(t('Undo approval','撤销确认'),'undo-approval',busy?'disabled':'')}</div>`;
-    return `<section class="decision" data-decision-mailbox="${mailbox}"><h2>${esc(decisionTitle(items))}</h2>
-      <p class="decision-context">${esc(mailboxLabel(mailbox))} · ${esc(conciseImpact(items,selected))}</p>
-      <div class="decision-controls"><div class="actions"><button type="button" class="btn primary" data-command="approve-mailbox" data-mailbox="${mailbox}" ${noWrite(mailbox)?'disabled':''}>${esc(t(`Approve ${items.length}`,`确认 ${items.length} 封`))}</button><button type="button" class="btn" data-command="review" data-mailbox="${mailbox}" data-focus="review-${mailbox}" aria-label="${esc(t('Review the list and safety details','查看清单和安全说明'))}">${esc(t('Review','查看清单'))}</button></div></div>
-      </section>`;
-  }).join('');
+// Every mail is one strip on a shelf, standing with the others from the same sender.
+const senderKey=item=>mailboxOf(item)+'|'+senderAddress(item.from);
+function shelfKey(items){
+  const groups=groupSenders(items),top=groups.slice(0,3),rest=groups.slice(3),others=rest.reduce((sum,group)=>sum+group.items.length,0);
+  return `<div class="key">${top.map((group,i)=>`<span><i class="t${i+1}"></i><b>${group.items.length}</b><em>${esc(group.name)}</em></span>`).join('')}${rest.length?`<span><i class="t4"></i><b>${others}</b><em>${esc(count(rest.length,'from 1 other',`from ${rest.length} others`,`另外 ${rest.length} 个发件人`))}</em></span>`:''}</div>`;
+}
+const shelves=new Map();
+function drawShelves(){
+  for(const el of document.querySelectorAll('.shelf')){
+    const items=shelves.get(el.dataset.shelf)||[],width=el.clientWidth;
+    if(!width||!items.length){el.innerHTML='';continue;}
+    const groups=groupSenders(items),rank=new Map(groups.map((group,i)=>[group.items[0]&&senderKey(group.items[0]),i]));
+    let strips=[...items].sort((a,b)=>rank.get(senderKey(a))-rank.get(senderKey(b)));
+    const wide=width>700,rows=strips.length<60||wide?1:2,unit=Math.min(6,Math.max(2,Math.floor(width*rows/strips.length))),per=Math.floor(width/unit),limit=per*3;
+    if(strips.length>limit)strips=Array.from({length:limit},(_,i)=>strips[Math.floor(i*strips.length/limit)]);
+    const lines=Math.ceil(strips.length/per),h=wide?56:36,height=lines*h+(lines-1)*8,bar=Math.max(1,unit-(unit>=5?2:1));
+    el.innerHTML=`<svg width="${width}" height="${height}" shape-rendering="crispEdges" aria-hidden="true">${strips.map((item,i)=>`<rect class="t${Math.min(4,rank.get(senderKey(item))+1)}${el.dataset.shelf==='sheet'&&!review.selected.has(mailKey(item))?' stay':''}" x="${i%per*unit}" y="${Math.floor(i/per)*(h+8)}" width="${bar}" height="${h}"/>`).join('')}</svg>`;
+  }
 }
 
-function gmailLink(item){const home=item.mailbox_address?'https://mail.google.com/mail/?authuser='+encodeURIComponent(item.mailbox_address):'https://mail.google.com/mail/u/0/';return item.msgid?home+'#search/rfc822msgid:'+encodeURIComponent(item.msgid):home;}
-function renderNeed(item){
-  const id=mailKey(item),address=item.mailbox_address||mailboxLabel(mailboxOf(item));
-  return `<details class="need-entry" data-id="${esc(id)}"><summary data-focus="need-${esc(id)}"><h2>${esc(bridge.subjectFor(item.subject))}</h2><svg class="entry-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span class="need-top"><span>${esc(senderName(item.from))}</span><span class="mailbox-name" title="${esc(address)}">${esc(address.includes('@')?address.split('@')[0]:mailboxOf(item))}</span></span></summary><div class="need-actions"><p class="entry-details">${esc(formatDay(item.date)+' · '+bridge.catLabel(item.category)+(bridge.reasonFor(item)?' · '+bridge.reasonFor(item):''))}</p><div class="actions"><a class="btn text-button gmail-link" href="${esc(gmailLink(item))}" target="_blank" rel="noopener" data-demo-gmail="${bridge.demo}" data-focus="open-${esc(id)}">${esc(t('Open in Gmail','在 Gmail 打开'))}</a><button type="button" class="btn text-button" data-command="done" data-id="${esc(id)}" data-dealt-id="${esc(id)}" data-focus="done-${esc(id)}" ${noWrite(mailboxOf(item))||!/^\d+$/.test(item.gmailId)?'disabled':''}>${esc(t('Done','处理完'))}</button></div></div></details>`;
-}
-
-function postmark(at){
-  const time=clockTime(at);
-  return `<svg class="postmark" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="25.5"/><circle class="postmark-inner" cx="27" cy="27" r="23"/><text x="27" y="31" text-anchor="middle">${esc(time)}</text></svg>`;
+function tray(){
+  const note=(icon,text)=>`<p class="next">${icon}<span>${text}</span></p>`;
+  if(!loaded)return `<div class="tray"><p class="decision-line">${esc(error||t('Getting the latest cleanup list…','正在获取最新清理清单…'))}</p></div>`;
+  const proposal=review.data.proposal,at=next()?formatTime(next()):'';
+  if(review.policyChanged){const mailbox=mailboxOf(proposal?.items?.[0]||{});return `<div class="tray"><h2>${esc(t('Waiting for a fresh list','等待新清单'))}</h2>${note(clock,esc(freshListCopy()))}<div class="go"><button type="button" class="btn primary" disabled>${esc(t('Waiting for a fresh list','等待新清单'))}</button>${button(t('Review status','查看清单状态'),'review',`data-focus="review-${mailbox}" data-mailbox="${mailbox}"`)}${button(t('Get the latest list','获取最新清单'),'reload-review')}</div></div>`;}
+  const items=proposal&&!review.consumed?proposal.items||[]:[];
+  const approved=optimisticApproval||new Set(review.queued?review.data.approval.selected:[]);
+  const leaving=items.filter(item=>approved.has(mailKey(item))),open=items.filter(item=>!approved.has(mailKey(item))),live=open.filter(item=>review.selected.has(mailKey(item)));
+  const trashed=list=>list.filter(item=>item.action==='trash').length;
+  const kept=list=>trashed(list)?t(`${trashed(list)} of them go to Trash, where Gmail deletes for good after 30 days.`,`其中 ${trashed(list)} 封进垃圾箱，Gmail 30 天后彻底删除。`):t('Nothing is deleted. Gmail keeps them in All Mail.','不会删除任何邮件，Gmail「所有邮件」里都在。');
+  const picture=(name,list)=>{shelves.set(name,list);return `<button type="button" class="shelf" data-shelf="${name}" data-command="review" data-focus="shelf" aria-label="${esc(t('See all senders','看全部发件人'))}"></button>${shelfKey(list)}`;};
+  const leaveAt=n=>at?count(n,`1 leaves at ${at}`,`${n} leave at ${at}`,`${n} 封 ${at} 移出`):count(n,'1 leaves at the next sort',`${n} leave at the next sort`,`${n} 封下次整理时移出`);
+  let body,choose=items.length?button(t('Choose','挑一挑'),'review','data-focus="review-all"'):'';
+  if(leaving.length&&!live.length){
+    body=`<div class="leaving"><h2 class="decision-line pending">${esc(leaveAt(leaving.length))}</h2><p class="sub">${esc(t('Until then they stay in the inbox.','在那之前它们还在收件箱。'))}</p>${picture('out',leaving)}
+      <div class="go">${button(t('Undo approval','撤销确认'),'undo-approval',busy?'disabled':'')}${open.length?choose:''}</div>${note(lock,esc(kept(leaving)))}</div>`;
+  }else if(live.length){
+    const n=live.length,all=n===items.length,mailbox='all';
+    const label=all?count(n,'Move it out',`Move all ${n} out`,'全部移出'):count(n,'Move 1 out',`Move ${n} out`,`移出这 ${n} 封`);
+    const leave=config().enabled===false?esc(t('Sorting is off. Turn it on before anything can leave.','整理已关闭，打开后才能移出。')):
+      (at?t(`Leaves the inbox at <b>${esc(at)}</b>${at.endsWith('.')?'':'.'}`,`<b>${esc(at)}</b> 移出收件箱。`):esc(t('Leaves the inbox at the next sort.','下次整理时移出收件箱。')))+' '+esc(kept(live));
+    body=`<h2>${esc(count(n,'1 can go',`${n} can go`,`${n} 封可以清走`))}</h2><p class="sub">${esc(kindsLine(live))}</p>${picture('live',live)}
+      <div class="go"><button type="button" class="btn primary big" data-command="approve-mailbox" data-mailbox="${mailbox}" data-focus="approve" ${noWrite()?'disabled':''}>${esc(label)}</button>${choose}</div>${note(config().enabled===false?warn:clock,leave)}`;
+  }else{
+    body=`<h2>${esc(t('Nothing old to clear','没有旧邮件要清'))}</h2>${note(clock,next()?t(`Next look at <b>${esc(at)}</b>.`,`下次 <b>${esc(at)}</b> 再看。`):esc(t('The next sort looks again.','下次整理时再看。')))}${open.length?`<div class="go">${button(count(open.length,'1 you kept',`${open.length} you kept`,`你留下的 ${open.length} 封`),'review','data-focus="review-all"')}</div>`:''}`;
+  }
+  const waiting=leaving.length&&live.length?`<p class="past wait"><span>${esc(leaveAt(leaving.length))}</span>${button(t('Undo approval','撤销确认'),'undo-approval',busy?'disabled':'')}</p>`:'';
+  return `<div class="tray">${body}</div>${waiting}`;
 }
 
 function ledgerRows(){
@@ -207,17 +220,14 @@ function runSummary(run){
 function renderLedgerRow(row,compact=false){
   if(row.type==='request'){
     const undone=dealt.undone(row),text=undone?t('Cancelled','已取消'):t(`${row.items.length} marked done`,`${row.items.length} 封处理完`);
-    return `<article class="ledger-row" data-request="${esc(row.id)}">${postmark(row.at)}<div class="ledger-copy"><strong>${esc(text)}</strong><p>${esc(undone?formatDay(row.at):t('Applies about '+sortTime(),'约 '+sortTime()+' 生效'))}</p>${!undone?button(t('Undo','撤销'),'undo-request',`data-id="${esc(row.id)}" ${noWrite()?'disabled':''}`):''}</div></article>`;
+    return `<article class="ledger-row" data-request="${esc(row.id)}"><time>${esc(formatDay(row.at))}</time><div class="ledger-copy"><strong>${esc(text)}</strong>${undone?'':`<p>${esc(t('Applies about '+sortTime(),'约 '+sortTime()+' 生效'))}</p>`}</div><div class="ledger-actions">${!undone?button(t('Undo','撤销'),'undo-request',`data-id="${esc(row.id)}" ${noWrite()?'disabled':''}`):''}</div></article>`;
   }
   const state=undoStatus(row,review.data.undo.requests),pending=state==='Undo queued'||row.dealt_request_id&&review.data.undo.requests.some(request=>request.dealt_request_id===row.dealt_request_id),restored=state==='Restored',expired=state==='Trash undo expired';
   const uncertain=(row.entries||[]).filter(entry=>['intent','uncertain','retry'].includes(entry.status)||['retry','missing'].includes(entry.undo_status)).length;
   const disabled=noWrite(row.mailbox)||pending||restored||expired||!row.entries?.length;
   const summary=runSummary(row).split(' · ').filter(text=>!/^Sorted|^整理/.test(text)).join(' · ')||t('Checked','已检查');
-  return `<article class="ledger-row${Date.parse(row.at)<lastVisit?' older':''}" data-run="${esc(row.id)}">${postmark(row.at)}<div class="ledger-copy"><strong title="${esc(runSummary(row))}">${esc(summary)}</strong><p class="ledger-secondary">${esc(uncertain?t('Change not confirmed · check details','改动尚未确认，请查看详情'):row.mailbox_address||mailboxLabel(row.mailbox||'primary'))}</p><div class="ledger-actions">${row.entries?.length?button(restored?t('Put back','已放回'):expired?t('30 days passed','已过 30 天'):pending?t('Undo saved','撤销已保存'):t('Undo','撤销'),'undo-run',`data-id="${esc(row.id)}" ${disabled?'disabled':''}`):''}<details class="run-details"><summary>${esc(t('Details','详情'))}</summary><div class="disclosure-body"><p>${esc(formatDay(row.at)+' · '+formatTime(row.at))}</p><p>${esc(runSummary(row))}</p>${row.skipped_count?`<p>${esc(t(`${row.skipped_count} skipped · no longer matched`,`${row.skipped_count} 封已不符合条件，没动`))}</p>`:''}${uncertain?`<p>${esc(t(`${uncertain} changes not confirmed. Undo can put them back. Check Gmail if unsure.`,`${uncertain} 封的改动尚未确认，仍可撤销恢复，不确定时请到 Gmail 核对。`))}</p>`:''}${row.entries?.some(entry=>entry.action==='trash')?`<p>${esc(t('Trash can be undone for 30 days, until Gmail deletes it for good.','垃圾箱邮件可在 30 天内撤销，此后 Gmail 会彻底删除。'))}</p>`:''}${pending?`<p>${esc(t('Puts mail back about '+sortTime(),'约 '+sortTime()+' 放回邮件'))}</p>`:''}</div></details></div></div></article>`;
+  return `<article class="ledger-row" data-run="${esc(row.id)}"><time>${esc(formatDay(row.at))}</time><div class="ledger-copy"><strong title="${esc(runSummary(row))}">${esc(summary)}</strong><p class="ledger-secondary">${esc(uncertain?t('Change not confirmed · check details','改动尚未确认，请查看详情'):row.mailbox_address||mailboxLabel(row.mailbox||'primary'))}</p></div><div class="ledger-actions">${row.entries?.length?button(restored?t('Put back','已放回'):expired?t('30 days passed','已过 30 天'):pending?t('Undo saved','撤销已保存'):row.entries.some(entry=>['archive','trash'].includes(entry.action))?t('Put back','放回去'):t('Undo','撤销'),'undo-run',`data-id="${esc(row.id)}" ${disabled?'disabled':''}`):''}<details class="run-details"><summary>${esc(t('Details','详情'))}</summary><div class="disclosure-body"><p>${esc(formatDay(row.at)+' · '+formatTime(row.at))}</p><p>${esc(runSummary(row))}</p>${row.skipped_count?`<p>${esc(t(`${row.skipped_count} skipped · no longer matched`,`${row.skipped_count} 封已不符合条件，没动`))}</p>`:''}${uncertain?`<p>${esc(t(`${uncertain} changes not confirmed. Undo can put them back. Check Gmail if unsure.`,`${uncertain} 封的改动尚未确认，仍可撤销恢复，不确定时请到 Gmail 核对。`))}</p>`:''}${row.entries?.some(entry=>entry.action==='trash')?`<p>${esc(t('Trash can be undone for 30 days, until Gmail deletes it for good.','垃圾箱邮件可在 30 天内撤销，此后 Gmail 会彻底删除。'))}</p>`:''}${pending?`<p>${esc(t('Puts mail back about '+sortTime(),'约 '+sortTime()+' 放回邮件'))}</p>`:''}</div></details></div></article>`;
 }
-let lastVisit=0;
-try{const key=HubSettingsContract.preferenceKey('mail-last-visit');lastVisit=Number(localStorage.getItem(key)||0);localStorage.setItem(key,String(Date.now()));}catch{}
-
 function keptSafe(){
   const proposal=review.data.proposal,scopes=proposal?.scopes?Object.values(proposal.scopes).map(scope=>scope.kept_back).filter(Boolean):proposal?.kept_back?[proposal.kept_back]:[];
   if(!scopes.length)return '';
@@ -225,40 +235,87 @@ function keptSafe(){
   return `<div class="safe-summary"><h3>${esc(t('Kept safe','已保护'))}</h3><p>${esc(t(`Never proposed in the latest scan · ${counts.wrote_to} from people you wrote to, ${counts.starred} starred, ${counts.protected} protected`, `本次没有进清单的 · 你回过信的人 ${counts.wrote_to} 封，加星 ${counts.starred} 封，受保护 ${counts.protected} 封`))}</p>${counts.labels||counts.uncertain?`<p>${esc(t(`${counts.labels} with keep labels · ${counts.uncertain} left because the checks were uncertain`,`${counts.labels} 封有保留标签 · ${counts.uncertain} 封因无法确定而保留`))}</p>`:''}</div>`;
 }
 
+const config=()=>bridge.getConfig()||{};
+const boxesOf=mail=>{const boxes=[...new Set([...Object.keys(mail.mailboxes||{}),...(mail.items||[]).map(mailboxOf)])];return boxes.length?boxes:['primary'];};
 function healthLine(mail,config,boxes){
   const readError=bridge.loadError?.(),stale=boxes.map(key=>meterData(mail,key,{demo:bridge.demo})).find(data=>data.at&&Date.now()-Date.parse(data.at)>36*3600000);
-  let state='on',content='';
+  let state,content;
   if(readError||error){
     state='error';const message=readError?[readError.reason,readError.fix,t('Your saved work is unchanged.','已保存的内容没有改动。')].filter(Boolean).join(' '):error;
-    const action=readError?`<button class="btn text-button" type="button" data-act="${readError.kind==='auth'?'openSettings':'loadAll'}">${esc(readError.kind==='auth'?t('Settings','设置'):t('Retry','重试'))}</button>`:button(t('Get latest','获取最新结果'),'reload-review');
+    const action=readError?`<button class="btn" type="button" data-act="${readError.kind==='auth'?'openSettings':'loadAll'}">${esc(readError.kind==='auth'?t('Settings','设置'):t('Retry','重试'))}</button>`:button(t('Get latest','获取最新结果'),'reload-review');
     content=`<details class="health-details"><summary>${esc(t('Results unavailable','结果暂不可用'))}</summary><p class="disclosure-body">${esc(message)}</p></details>${action}`;
-  }else if(config?.enabled===false){state='off';content=`<span>${esc(t('Sorting off','自动整理已关闭'))}</span>${button(t('Turn on','开启'),'settings')}`;
-  }else if(stale){state='stale';content=`<span title="${esc(stale.address+' · '+formatDay(stale.at)+' '+formatTime(stale.at))}">${esc(t('No sort for '+Math.floor((Date.now()-Date.parse(stale.at))/3600000)+' hours','已 '+Math.floor((Date.now()-Date.parse(stale.at))/3600000)+' 小时未整理'))}</span><a href="${esc(runLogURL())}" target="_blank" rel="noopener">${esc(t('Check runs','检查运行记录'))}</a>`;
+  }else if(config?.enabled===false){state='off';content=`<span>${esc(t('Sorting is off. New mail is not sorted and nothing moves.','整理已关闭：新邮件不再归类，也不会移动任何邮件。'))}</span>${button(t('Turn on','开启'),'settings')}`;
+  }else if(stale){const hours=Math.floor((Date.now()-Date.parse(stale.at))/3600000);state='stale';content=`<span title="${esc(stale.address)}">${esc(t(`Last sorted ${formatDay(stale.at)}, ${formatTime(stale.at)}. No sort for ${hours} hours, so newer mail is missing here.`,`上次整理是 ${formatDay(stale.at)} ${formatTime(stale.at)}，已 ${hours} 小时未整理，之后的新邮件还没列出来。`))}</span><a class="btn" href="${esc(runLogURL())}" target="_blank" rel="noopener">${esc(t('Check runs','检查运行记录'))}</a>`;
   }else if(bridge.loading()){state='updating';content=`<span>${esc(t('Updating results…','正在更新结果…'))}</span>`;
-  }else{content=`<span>${esc(t('Sorting on','自动整理中')+' · '+(mail.updated_at?t('last '+formatTime(mail.updated_at),'上次 '+formatTime(mail.updated_at)):t('no sort recorded','尚无整理记录'))+' · '+(next()?t('next about '+sortTime(),'下次约 '+sortTime()):t('Next sort time unavailable','下次时间暂不可用')))}</span>`;}
-  return `<div class="sort-health" data-state="${state}" role="${state==='error'?'alert':'status'}"><span class="health-dot" aria-hidden="true"></span>${content}</div>`;
+  }else return '';
+  return `<div class="notice-line sort-health" data-state="${state}" role="${state==='error'?'alert':'status'}">${warn}${content}</div>`;
 }
 
+function gmailLink(item){const home=item.mailbox_address?'https://mail.google.com/mail/?authuser='+encodeURIComponent(item.mailbox_address):'https://mail.google.com/mail/u/0/';return item.msgid?home+'#search/rfc822msgid:'+encodeURIComponent(item.msgid):home;}
+
+// Nine bars drawn from the mail's own id, so a mail keeps its mark.
+function code(id){
+  let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;
+  let bars='';for(let i=0;i<9;i++){const v=h>>>i*2&3,y=v&1?1:9,end=v&2?25:17;bars+=`<rect x="${i*5+1}" y="${y}" width="2" height="${end-y}" rx="1"/>`;}
+  return `<svg class="code" viewBox="0 0 44 26" aria-hidden="true">${bars}</svg>`;
+}
+function renderNeed(item,big=false){
+  const id=mailKey(item),address=item.mailbox_address||mailboxLabel(mailboxOf(item));
+  return `<details class="need-entry slip${big?' lg':''}${item.unread===false?' seen':''}" data-id="${esc(id)}"${openMail.has(id)?' open':''}><summary class="head" data-focus="need-${esc(id)}">${code(item.gmailId)}<span class="txt"><span class="line"><span class="who">${esc(senderName(item.from))}</span><time>${esc(when(item.date))}</time></span><span class="subj">${esc(bridge.subjectFor(item.subject))}</span></span></summary><div class="need-actions"><p class="entry-details"><b>${esc(senderAddress(item.from))}</b><br>${esc([t('to ','寄到 ')+address,formatDay(item.date),bridge.catLabel(item.category),bridge.reasonFor(item)].filter(Boolean).join(' · '))}</p><div class="actions"><a class="btn primary gmail-link" href="${esc(gmailLink(item))}" target="_blank" rel="noopener" data-demo-gmail="${bridge.demo}" data-focus="open-${esc(id)}">${esc(t('Open in Gmail','在 Gmail 打开'))}${out}</a><button type="button" class="btn" data-command="done" data-id="${esc(id)}" data-dealt-id="${esc(id)}" data-focus="done-${esc(id)}" ${noWrite()||!/^\d+$/.test(item.gmailId)?'disabled':''}>${check}${esc(t('Done','处理完'))}</button></div></div></details>`;
+}
+function headline(groups,mail){
+  const n=groups.employers.length,m=groups.others.length;
+  if(n){const unopened=groups.employers.every(item=>item.unread===true);const num=`<span class="n">${n}</span>`;
+    return unopened?count(n,`${num} from an employer, not opened yet`,`${num} from employers, not opened yet`,`${num} 封雇主来信，还没打开`):count(n,`${num} from an employer`,`${num} from employers`,`${num} 封雇主来信`);}
+  if(m)return count(m,`<span class="n">1</span> thing for you`,`<span class="n">${m}</span> things for you`,`<span class="n">${m}</span> 件事要你看`);
+  if(!mail.updated_at&&!(mail.items||[]).length)return esc(bridge.loadError?.()?t('Results unavailable','结果暂不可用'):bridge.loading()?t('Getting your mail…','正在读取邮件…'):t('No sort yet','还没有整理过'));
+  return esc(t('Nothing needs you','没有要你处理的'));
+}
+const changeRows=()=>ledgerRows().filter(row=>row.type==='request'?!dealt.undone(row):row.entries?.length);
+function lastChange(){
+  const row=changeRows()[0];
+  if(!row)return `<p class="past"><span>${esc(t('No changes yet','还没有改动'))}</span></p>`;
+  if(row.type==='request')return `<p class="past latest-change" data-request="${esc(row.id)}"><span>${esc(count(row.items.length,'1 marked done',`${row.items.length} marked done`,`${row.items.length} 封处理完`))}</span>${button(t('Undo','撤销'),'undo-request',`data-id="${esc(row.id)}" data-focus="latest-undo" ${noWrite()?'disabled':''}`)}</p>`;
+  const moved=row.entries.filter(entry=>['archive','trash'].includes(entry.action)),n=moved.length||row.entries.length,state=undoStatus(row,review.data.undo.requests);
+  const day=formatDay(row.at);
+  const text=state==='Restored'?t(`${day}: ${n} put back`,`${day}放回了 ${n} 封`):state==='Undo queued'?t(`${n} come back at the next sort`,`${n} 封下次整理时放回`):state==='Trash undo expired'?t(`${day}: ${n} moved to Trash, 30 days passed`,`${day} ${n} 封进了垃圾箱，已过 30 天`):moved.length?t(`${day}: ${n} moved out`,`${day}移出了 ${n} 封`):t(`${day}: ${n} marked done`,`${day}处理完 ${n} 封`);
+  const open=!['Restored','Undo queued','Trash undo expired'].includes(state);
+  return `<p class="past latest-change" data-run="${esc(row.id)}"><span>${esc(text)}</span>${open?button(moved.length?t('Put back','放回去'):t('Undo','撤销'),'undo-run',`data-id="${esc(row.id)}" data-focus="latest-undo" ${noWrite()?'disabled':''}`):''}</p>`;
+}
+
+function doneRows(items){
+  const words={queued:['Waiting for the next sort','等待下次整理'],uncertain:['Change not confirmed','改动尚未确认']};
+  return items.map(item=>`<p class="done-tray"><span>${esc(item.subject)}</span> <small>${esc(t(...(words[requestStatus(mailKey(item))]||['Applied','已生效'])))}</small></p>`).join('');
+}
 function renderToday(){
-  const mail=bridge.getMail()||{items:[]},config=bridge.getConfig(),boxes=[...new Set([...Object.keys(mail.mailboxes||{}),...(mail.items||[]).map(mailboxOf)])];
+  const mail=bridge.getMail()||{items:[]},settings=bridge.getConfig(),boxes=boxesOf(mail);
   if(!bridge.available()&&!mail.items.length&&!bridge.loadError?.()){$('today-view').innerHTML='';return;}
-  if(!boxes.length)boxes.push('primary');
-  const needs=(mail.items||[]).filter(item=>item.action&&!requestStatus(mailKey(item))).sort((a,b)=>String(b.date).localeCompare(String(a.date))),done=(mail.items||[]).filter(item=>item.action&&requestStatus(mailKey(item)));
-  const allVerified=boxes.every(key=>meterData(mail,key,{demo:bridge.demo}).available),mixed=boxes.some(key=>meterData(mail,key,{demo:bridge.demo}).available)&&!allVerified;
-  const spans=boxes.map(key=>historySpan(meterData(mail,key,{demo:bridge.demo}).history)).filter(Boolean),minSpan=Math.min(...spans),maxSpan=Math.max(...spans);
-  const spanLabel=spans.length?t(minSpan===maxSpan?`${maxSpan} days`:`${minSpan}–${maxSpan} days`,minSpan===maxSpan?`近 ${maxSpan} 天`:`近 ${minSpan}–${maxSpan} 天`):'';
-  const visibleNeeds=matchMedia('(max-width:899px)').matches?1:2,hasWork=review.queued||review.policyChanged||dealt.requests.some(request=>!dealt.undone(request))||review.data.undo.requests.length;
-  $('today-view').innerHTML=`<div class="today-grid"><section class="inbox-report${mixed?' mixed-counts':''}"><div class="report-heading"><h2 class="inbox-heading">${esc(allVerified?t('Unread in Inbox','收件箱未读'):mixed?t('Unread mail','未读邮件'):t('Unread in the sorted list','已整理列表里的未读'))}</h2>${healthLine(mail,config,boxes)}</div><div class="meters">${boxes.map(mailbox=>renderMeter(mail,mailbox)).join('')}</div>${spanLabel?`<p class="trend-span">${esc(spanLabel)}</p>`:''}</section>
-    <div class="decision-row"><div class="decision-stack">${renderDecisions()}</div><section class="latest-panel${hasWork?' has-work':''}"><div class="latest-change"><h2>${esc(t('Latest change','最近改动'))}</h2><div class="ledger">${ledgerRows().slice(0,1).map(row=>renderLedgerRow(row,true)).join('')||`<p>${esc(t('No changes yet','还没有改动'))}</p>`}</div></div>${bridge.demo?`<button type="button" class="btn demo-sort" data-command="simulate" ${busy?'disabled':''}>${clock}${esc(t('Run next sort','模拟下次整理'))}</button>`:''}</section></div>
-    <section class="needs" aria-labelledby="needs-title"><div class="section-heading"><h1 id="needs-title">${esc(t('Needs you','需要你处理'))}</h1><span class="count" id="needs-count">${needs.length}</span></div>
-    <div class="need-grid">${(showAll?needs:needs.slice(0,visibleNeeds)).map(renderNeed).join('')}</div>
-    ${!needs.length?`<div class="quiet-line">${postmark(new Date())}<p>${esc(t('Nothing needs you.','没有需要你处理的。'))}</p></div>`:''}
-    ${needs.length>visibleNeeds?button(showAll?t('Show fewer','收起'):t(`Show all ${needs.length}`,`查看全部 ${needs.length} 封`),'show-all','data-show-needs'):''}
-    ${done.length?`<div class="done-tray"><span>${esc(t(`${done.length} done · applies ${atSort()}`,`${done.length} 封处理完 · ${atSort()}生效`))}</span>${button(showDone?t('Hide','收起'):t('Show','查看'),'show-done')}</div>${showDone?done.map(item=>`<p class="done-tray">${esc(item.subject)} · ${esc(t(...({queued:['Waiting for the next sort','等待下次整理'],uncertain:['Change not confirmed','改动尚未确认']}[requestStatus(mailKey(item))]||['Applied','已生效'])))}</p>`).join(''):''}`:''}</section></div>`;
-  for(const value of document.querySelectorAll('.meter-value'))if(value.dataset.previous!==value.lastElementChild?.textContent&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    value.querySelector('.meter-old')?.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-.5rem)'}],{duration:240,easing:'cubic-bezier(.23,1,.32,1)'});
-    value.lastElementChild?.animate([{opacity:0,transform:'translateY(.5rem)'},{opacity:1,transform:'translateY(0)'}],{duration:240,easing:'cubic-bezier(.23,1,.32,1)'});
-  }
+  shelves.delete('live');shelves.delete('out');
+  const groups=todayGroups(mail.items||[],{status:item=>requestStatus(mailKey(item))});
+  const lead=groups.employers.length?groups.employers:groups.others,also=groups.employers.length?groups.others:[];
+  const big=lead.slice(0,3),rest=lead.slice(3),shown=showAll?rest:rest.slice(0,rest.length>6?5:6),hidden=rest.length-shown.length;
+  const calm=!lead.length;
+  const receipts=[...new Set(groups.receipts.map(item=>senderName(item.from)))],away=[...new Set(groups.away.map(item=>senderName(item.from)))];
+  const foldButton=(key,label)=>`<button type="button" class="fold" data-command="fold" data-id="${key}" data-focus="fold-${key}" aria-expanded="${fold===key}">${esc(label)}${down}</button>`;
+  const folds=[];
+  if(hidden||showAll&&rest.length>6)folds.push(`<button type="button" class="fold" data-command="show-all" data-show-needs data-focus="show-all" aria-expanded="${showAll}">${esc(showAll?t('Show fewer','收起'):t(`${hidden} more, not opened`,`另外 ${hidden} 封没打开`))}${down}</button>`);
+  if(groups.older.length)folds.push(foldButton('older',t(`${groups.older.length} older, not opened`,`${groups.older.length} 封更早的没打开`)));
+  if(groups.read.length)folds.push(foldButton('read',t(`${groups.read.length} already opened`,`${groups.read.length} 封已打开`)));
+  if(receipts.length)folds.push(foldButton('acks',count(receipts.length,'1 employer got your application',`${receipts.length} employers got your application`,`${receipts.length} 家收到了申请`)));
+  if(away.length)folds.push(foldButton('away',count(away.length,'1 is away',`${away.length} are away`,`${away.length} 人不在`)));
+  if(groups.done.length)folds.push(foldButton('done',t(`${groups.done.length} done`,`${groups.done.length} 封处理完`)));
+  const list=items=>`<div class="list">${items.map(item=>renderNeed(item)).join('')}</div>`;
+  const names=(values,note='')=>`<div class="names">${values.map(value=>`<span>${esc(value)}${note?`<small>${esc(note)}</small>`:''}</span>`).join('')}</div>`;
+  const inside={older:()=>list(groups.older),read:()=>list(groups.read),acks:()=>receipts.length?names(receipts):'',away:()=>away.length?names(away,t('Automatic reply','自动回复')):'',
+    done:()=>doneRows(groups.done)}[fold]?.()||'';
+  $('today-view').innerHTML=`<div class="today${calm?' calm':''}"><section class="lead" aria-labelledby="needs-title">${healthLine(mail,settings,boxes)}<h1 id="needs-title">${headline(groups,mail)}</h1>
+    ${big.length?`<div class="slips">${big.map(item=>renderNeed(item,true)).join('')}</div>`:''}
+    ${shown.length?`<div class="list more">${shown.map(item=>renderNeed(item)).join('')}</div>`:''}
+    ${also.length?`<div class="also"><h2>${esc(t('Also for you','还有这些'))}</h2>${list(also)}</div>`:''}
+    ${folds.length?`<div class="folds">${folds.join('')}</div>`:''}
+    ${inside?`<div class="folded">${inside}</div>`:''}</section>
+    <aside class="cango" aria-label="${esc(t('What can go','可以清走的'))}">${tray()}${loaded?lastChange():''}${bridge.demo?`<button type="button" class="btn demo-sort" data-command="simulate" data-focus="simulate" ${busy?'disabled':''}>${clock}${esc(t('Run next sort','模拟下次整理'))}</button>`:''}</aside></div>`;
+  drawShelves();
 }
 
 function runLogURL(){const config=globalThis.cfg?.();return config?.owner&&config?.repo?'https://github.com/'+encodeURIComponent(config.owner)+'/'+encodeURIComponent(config.repo)+'/actions/workflows/mail-sync.yml':'https://github.com/NickkkLian/Mail-Sorter/actions';}
@@ -266,33 +323,47 @@ function runLogURL(){const config=globalThis.cfg?.();return config?.owner&&confi
 function renderSorted(){
   const mail=bridge.getMail()||{items:[]},all=mail.items||[],state=bridge.viewState(),counts={};
   for(const item of all)counts[item.category]=(counts[item.category]||0)+1;
-  $('sorted-title').textContent=t('Sorted mail','已整理邮件');$('clear-filters').textContent=t('Clear filters','清除筛选');$('q').placeholder=t('Search subject or sender…','搜索主题或发件人…');$('q').setAttribute('aria-label',t('Search mail','搜索邮件'));
+  $('sorted-title').textContent=t('All mail','全部邮件');$('clear-filters').textContent=t('Clear filters','清除筛选');$('q').placeholder=t('Sender or subject','发件人或主题');$('q').setAttribute('aria-label',t('Search mail','搜索邮件'));
   $('mailbox-filter-label').textContent=t('Mailbox','邮箱');
-  const activeFilters=Number(state.filter!=='all')+Number(state.mailboxFilter!=='all');
-  $('filter-menu-label').textContent=t('Filters','筛选')+(activeFilters?' · '+activeFilters:'');
   $('mail-details-toggle').textContent=showMailDetails?t('Hide mail details','收起邮件详情'):t('Show mail details','显示邮件详情');
   $('mail-details-toggle').setAttribute('aria-pressed',String(showMailDetails));
   const boxes=[...new Set(all.map(mailboxOf))];
   $('mailbox-filter').innerHTML=`<option value="all">${esc(t('All mailboxes','全部邮箱'))}</option>`+boxes.map(key=>`<option value="${esc(key)}">${esc(mailboxLabel(key))}</option>`).join('');$('mailbox-filter').value=state.mailboxFilter;
-  const chip=(key,label,count)=>`<button type="button" data-filter="${esc(key)}" aria-pressed="${state.filter===key}" data-focus="filter-${esc(key)}">${esc(label)}<span class="n">${count}</span></button>`;
-  $('filter').setAttribute('aria-label',t('Filter by folder','按文件夹筛选'));$('filter').innerHTML=chip('all',t('All','全部'),all.length)+chip('__action',t('Needs you','需要你处理'),all.filter(item=>item.action&&!requestStatus(mailKey(item))).length)+Object.keys(counts).map(key=>chip(key,bridge.catLabel(key),counts[key])).join('');
+  const chip=(key,label,n)=>`<button type="button" data-filter="${esc(key)}" aria-pressed="${state.filter===key}" data-focus="filter-${esc(key)}">${esc(label)}<span class="n">${n}</span></button>`;
+  $('filter').setAttribute('aria-label',t('Filter by folder','按文件夹筛选'));$('filter').innerHTML=chip('all',t('All','全部'),all.length)+chip('__action',t('Needs you','需要你处理'),all.filter(item=>item.action&&!requestStatus(mailKey(item))).length)+Object.keys(counts).sort((a,b)=>counts[b]-counts[a]).map(key=>chip(key,bridge.catLabel(key),counts[key])).join('');
   let items=all.filter(item=>state.mailboxFilter==='all'||mailboxOf(item)===state.mailboxFilter);
   if(state.filter==='__action')items=items.filter(item=>item.action&&!requestStatus(mailKey(item)));else if(state.filter!=='all')items=items.filter(item=>item.category===state.filter);
   if(state.query)items=items.filter(item=>(item.subject+' '+item.from).toLowerCase().includes(state.query));
   const shown=items.slice(0,150);bridge.setShownItems(shown);
+  const filtered=state.filter!=='all'||state.mailboxFilter!=='all'||Boolean(state.query);
+  const since=days=>all.filter(item=>Date.now()-Date.parse(item.date)<days*86400000).length,number=value=>Number(value||0).toLocaleString(locale());
+  $('sorted-count').textContent=filtered?count(all.length,`${items.length} of 1 mail`,`${number(items.length)} of ${number(all.length)} mails`,`${number(all.length)} 封中的 ${number(items.length)} 封`)
+    :count(all.length,`1 mail in this list, ${since(1)} in the last 24 hours`,`${number(all.length)} mails in this list, ${since(1)} in the last 24 hours, ${since(7)} in the last 7 days`,`列表里 ${number(all.length)} 封，过去 24 小时 ${since(1)} 封，过去 7 天 ${since(7)} 封`);
+  const total=Number(mail.total_classified||0),floor=Boolean(mail.total_is_floor);
+  $('sorted-note').textContent=t(`${floor?'At least ':''}${number(total)} sorted in total. The list keeps the newest ${mail.keep_items||300}.`,`${floor?'至少':''}已累计整理 ${number(total)} 封。列表保留最新 ${mail.keep_items||300} 封。`);
+  $('clear-filters').hidden=!filtered;
+  const bulk=$('bulk');bulk.hidden=!filtered||!shown.length;bulk.disabled=noWrite();
+  bulk.textContent=count(shown.length,'Mark it done',`Mark these ${shown.length} done`,`这 ${shown.length} 封标记处理完`);
   $('list').innerHTML=shown.length?`<div class="mail-list">${shown.map(item=>{
-    const id=mailKey(item),status=requestStatus(id);
-    return `<article class="mail" data-id="${esc(id)}"><div class="mail-copy"><a class="subj" href="${esc(gmailLink(item))}" target="_blank" rel="noopener" data-demo-gmail="${bridge.demo}" data-focus="sorted-open-${esc(id)}" title="${esc(bridge.subjectFor(item.subject))}">${esc(bridge.subjectFor(item.subject))}</a><span class="sender" tabindex="0" title="${esc(item.from+' · '+formatDay(item.date)+' · '+bridge.catLabel(item.category)+(bridge.reasonFor(item)?' · '+bridge.reasonFor(item):''))}">${esc(senderName(item.from))}</span></div><span class="cat sr-only">${esc(bridge.catLabel(item.category))}</span><span class="mailbox-dot ${mailboxOf(item)==='secondary'?'secondary':''}" role="img" aria-label="${esc(item.mailbox_address||mailboxLabel(mailboxOf(item)))}" title="${esc(item.mailbox_address||mailboxLabel(mailboxOf(item)))}"></span><button type="button" class="btn text-button" data-command="done" data-dealt-id="${esc(id)}" data-id="${esc(id)}" data-focus="sorted-done-${esc(id)}" ${noWrite(mailboxOf(item))||status||!/^\d+$/.test(item.gmailId)?'disabled':''}>${esc(status==='queued'?t('Waiting','待生效'):status==='uncertain'?t('Check History','查看记录'):status?t('Done','已处理'):t('Done','处理完'))}</button>${showMailDetails?`<p class="entry-details">${esc(formatDay(item.date)+' · '+bridge.catLabel(item.category)+(bridge.reasonFor(item)?' · '+bridge.reasonFor(item):''))}</p>`:''}</article>`;
-  }).join('')}</div>${items.length>150?`<p class="meter-note">${esc(t(`Showing the first 150 of ${items.length}. Narrow the search for more.`,`共 ${items.length} 封，先显示 150 封。可缩小筛选范围查找。`))}</p>`:''}`:`<div class="empty"><h2>${esc(t('No mail matches','没有匹配的邮件'))}</h2>${button(t('Clear filters','清除筛选'),'clear')}</div>`;
-  const days=Array.from({length:7},(_,i)=>{const date=new Date(Date.now()-(6-i)*86400000);return {date,count:all.filter(item=>new Date(item.date).toDateString()===date.toDateString()).length};}),max=Math.max(1,...days.map(day=>day.count));
-  const filtered=state.filter!=='all'||state.mailboxFilter!=='all'||state.query;
-  $('sorted-summary').innerHTML=`<h2>${esc(t('In this report','本次报告'))}</h2><p>${esc(t(`${all.length} emails kept`,`${all.length} 封邮件已保留`))}</p><p>${esc(t(`${mail.total_is_floor?'At least ':''}${Number(mail.total_classified||0).toLocaleString(locale())} sorted in total`,`${mail.total_is_floor?'至少':''}已累计整理 ${Number(mail.total_classified||0).toLocaleString(locale())} 封`))}</p><p>${esc(t(`The digest keeps the newest ${mail.keep_items||300}.`,`摘要保留最新 ${mail.keep_items||300} 封。`))}</p><div class="incoming-chart" role="img" aria-label="${esc(t('Mail received in the last seven days','近七天收到的邮件'))}">${days.map(day=>`<i style="height:${Math.max(2,day.count/max*60)/16}rem" title="${esc(formatDay(day.date)+': '+day.count)}"></i>`).join('')}</div><p class="chart-caption">${esc(t('Last 7 days · incoming mail in this list','近 7 天 · 列表中的来信'))}</p>${filtered&&shown.length?button(t(`Mark these ${shown.length} done`,`将这 ${shown.length} 封标记处理完`),'bulk',noWrite()?'disabled':''):''}${filtered&&items.length>150?`<p class="meter-note">${esc(t('Only the first 150 are marked at a time.','每次最多标记前 150 封。'))}</p>`:''}`;
-  const recent=document.createElement('p');
-  const dayCount=all.filter(item=>Date.now()-Date.parse(item.date)<86400000).length;
-  const weekCount=all.filter(item=>Date.now()-Date.parse(item.date)<7*86400000).length;
-  recent.textContent=t(dayCount+' in the last 24 hours · '+weekCount+' in the last 7 days','近 24 小时 '+dayCount+' 封 · 近 7 天 '+weekCount+' 封');
-  $('sorted-summary').querySelector('h2').after(recent);
+    const id=mailKey(item),status=requestStatus(id),address=item.mailbox_address||mailboxLabel(mailboxOf(item));
+    return `<article class="mail${item.unread===false?' read':''}" data-id="${esc(id)}"><span class="sender" title="${esc(item.from)}">${esc(senderName(item.from))}</span><time>${esc(when(item.date))}</time><a class="subj" href="${esc(gmailLink(item))}" target="_blank" rel="noopener" data-demo-gmail="${bridge.demo}" data-focus="sorted-open-${esc(id)}" title="${esc(bridge.subjectFor(item.subject))}">${esc(bridge.subjectFor(item.subject))}</a><span class="cat sr-only">${esc(bridge.catLabel(item.category))}</span><button type="button" class="btn bare" data-command="done" data-dealt-id="${esc(id)}" data-id="${esc(id)}" data-focus="sorted-done-${esc(id)}" ${noWrite()||status||!/^\d+$/.test(item.gmailId)?'disabled':''}>${esc(status==='queued'?t('Waiting','待生效'):status==='uncertain'?t('Check Changes','查看改动'):status?t('Done','已处理'):t('Done','处理完'))}</button>${showMailDetails?`<p class="entry-details">${esc([address,formatDay(item.date),bridge.catLabel(item.category),bridge.reasonFor(item)].filter(Boolean).join(' · '))}</p>`:''}</article>`;
+  }).join('')}</div>${items.length>150?`<p class="meter-note">${esc(t(`Showing the newest 150 of ${items.length}. Narrow the search for more. Only these 150 are marked at a time.`,`共 ${items.length} 封，先显示最新 150 封。可缩小范围查找，批量标记每次最多这 150 封。`))}</p>`:''}`:`<div class="empty"><h2>${esc(t('No mail matches','没有匹配的邮件'))}</h2>${filtered?button(t('Clear filters','清除筛选'),'clear'):''}</div>`;
   document.dispatchEvent(new Event('headersort-list'));
+}
+
+function renderRules(){
+  const settings=bridge.getConfig();
+  if(!settings){$('rules-view').innerHTML=`<h1>${esc(t('Rules','规则'))}</h1><p class="sub">${esc(t('Connect your data repository to see the rules.','连接数据仓库后可查看规则。'))}</p>`;return;}
+  const auto=settings.approval_mode==='eligible_rules'&&rulesData.some(rule=>settings.rules?.[rule.id]?.auto);
+  const days=rule=>count(rule.days,'after 1 day',`after ${rule.days} days`,`超过 ${rule.days} 天`);
+  const lines=rulesData.map(rule=>{const own=settings.rules?.[rule.id]||{},on=own.enabled!==false,extra=[on&&own.action==='trash'?t('to Trash','进垃圾箱'):'',on&&own.auto&&settings.approval_mode==='eligible_rules'?t('may move by itself','可自动移出'):''].filter(Boolean).join(' · ');
+    return `<div class="ln${on?'':' off'}"><span class="nm">${esc(ruleName(rule.id,bridge.language()))}${extra?`<small>${esc(extra)}</small>`:''}</span><span>${esc(on?days(rule):t('Never listed','不列入'))}</span></div>`;}).join('');
+  const protectedList=settings.protected||{},senders=[...(protectedList.senders||[]),...(protectedList.domains||[]).map(domain=>'@'+domain)];
+  $('rules-view').innerHTML=`<div class="cols"><section><h1>${esc(t('When mail may go','什么时候可以清走'))}</h1><p class="sub">${esc(auto?t('A rule you opted in can move mail by itself after a clean history. The rest wait for your yes on Today.','你开启自动的规则，积累无否决记录后会自行移出；其余的在「今天」等你点头。'):t('It still waits for your yes on Today.','到时列在「今天」，你点头才移出。'))}</p><div class="lines">${lines}</div>
+    <div class="go">${button(t('Change the rules','修改规则'),'cleanup-settings','data-focus="rules-edit"')}</div></section>
+    <section><h2>${esc(t('Senders that always stay','永远留下的发件人'))}</h2><p class="sub">${esc(t('Also never offered: people you wrote to, and starred mail.','你写过信的人和加星标的邮件也不会列入。'))}</p>
+    ${senders.length?`<div class="stays">${senders.map(value=>`<span title="${esc(value)}">${esc(value)}</span>`).join('')}</div>`:`<p class="empty">${esc(t('No sender is listed yet.','名单里还没有发件人。'))}</p>`}
+    <div class="go">${button(t('Edit the list','编辑名单'),'protected-settings','data-focus="rules-protected"')}</div>${keptSafe()}</section></div>`;
 }
 
 function howItWorks(){
@@ -313,33 +384,42 @@ function howItWorks(){
 
 function renderHistory(){
   const rows=ledgerRows().filter(row=>historyMailbox==='all'||row.mailbox===historyMailbox||row.type==='request'&&row.items.some(item=>mailboxOf(item)===historyMailbox));
-  const opened=$('how-it-works')?.open;
-    $('history-view').innerHTML=howItWorks()+`<details class="history-safety"><summary>${esc(t('Kept safe','已保护'))}</summary>${keptSafe()}</details><div class="history-toolbar"><h1>${esc(t('History','整理记录'))}</h1><label><span class="sr-only">${esc(t('Mailbox','邮箱'))}</span><select id="history-mailbox"><option value="all">${esc(t('All mailboxes','全部邮箱'))}</option>${['primary','secondary'].filter(key=>(bridge.getMail()?.items||[]).some(item=>mailboxOf(item)===key)).map(key=>`<option value="${key}">${esc(mailboxLabel(key))}</option>`).join('')}</select></label>${review.data.proposal?.items.length?button(t('Review the current list','查看当前清单'),'review','data-focus="review-history"'):''}</div><div id="history-ledger" class="ledger history-ledger">${rows.slice(0,historyLimit).map(row=>renderLedgerRow(row)).join('')||`<p>${esc(t('Your first sort will appear here.','第一次整理后，记录会出现在这里。'))}</p>`}</div>${rows.length>historyLimit?button(t('Older','更早的记录'),'older'):''}`;
+  const opened=$('how-it-works')?.open,mail=bridge.getMail()||{items:[]},boxes=boxesOf(mail),spans=boxes.map(key=>historySpan(meterData(mail,key,{demo:bridge.demo}).history)).filter(Boolean),at=mail.updated_at;
+  const spanLabel=spans.length?count(Math.max(...spans),'Lines cover 1 day',`Lines cover ${Math.max(...spans)} days`,`曲线为近 ${Math.max(...spans)} 天`):'';
+  const stamp=value=>formatDay(value)+', '+formatTime(value);
+    $('history-view').innerHTML=`<h1>${esc(t('Your mailboxes','你的邮箱'))}</h1>${spanLabel?`<p class="sub">${esc(spanLabel)}</p>`:''}<div class="meters">${boxes.map(mailbox=>renderMeter(mail,mailbox)).join('')}${incomingMeter(mail.items||[])}</div>
+    <div class="logs"><section class="log"><div class="history-toolbar"><h2>${esc(t('What was moved','移动记录'))}</h2><label><span class="sr-only">${esc(t('Mailbox','邮箱'))}</span><select id="history-mailbox"><option value="all">${esc(t('All mailboxes','全部邮箱'))}</option>${['primary','secondary'].filter(key=>(mail.items||[]).some(item=>mailboxOf(item)===key)).map(key=>`<option value="${key}">${esc(mailboxLabel(key))}</option>`).join('')}</select></label>${review.data.proposal?.items.length?button(t('Review the current list','查看当前清单'),'review','data-focus="review-history"'):''}</div>
+    <div id="history-ledger" class="ledger history-ledger">${rows.slice(0,historyLimit).map(row=>renderLedgerRow(row)).join('')||`<p class="empty">${esc(t('Your first sort will appear here.','第一次整理后，记录会出现在这里。'))}</p>`}</div>${rows.length>historyLimit?button(t('Older','更早的记录'),'older'):''}</section>
+    <aside class="side"><h2>${esc(t('Sorting','整理'))}</h2><dl><dt>${esc(t('Last','上次'))}</dt><dd>${esc(at?stamp(at):t('No sort recorded','还没有整理记录'))}</dd><dt>${esc(t('Next','下次'))}</dt><dd>${esc(config().enabled===false?t('Sorting is off','整理已关闭'):next()?t('about '+stamp(next()),'约 '+stamp(next())):t('Time unavailable','时间暂不可用'))}</dd></dl>
+    <p class="sub">${esc(t('Scheduled times are approximate. GitHub can start a sort hours later.','计划时间仅供参考，GitHub 有时会晚几小时才开始整理。'))}</p>
+    <div class="actions"><button type="button" class="btn" data-act="loadAll">${esc(t('Load the newest list','载入最新名单'))}</button><a class="btn" href="${esc(runLogURL())}" target="_blank" rel="noopener">${esc(t('Open the run log','打开运行记录'))}</a></div>
+    ${howItWorks()}<details class="history-safety"><summary>${esc(t('Kept safe','已保护'))}</summary>${keptSafe()}</details></aside></div>`;
   $('history-mailbox').value=historyMailbox;if(opened!==undefined)$('how-it-works').open=opened;
 }
 
 function render(){
   preserveFocus(()=>{
     if(bridge.demo){let badge=$('phone-demo');if(!badge){badge=document.createElement('span');badge.id='phone-demo';badge.className='phone-demo';$('app-save-status').append(badge);}badge.textContent=t('Demo · fictional mail','演示 · 虚构邮件');}
-    for(const name of ['today','sorted','history'])$(name+'-view').hidden=name!==place;
-    for(const tab of document.querySelectorAll('[data-place]')){tab.textContent=({today:t('Today','今天'),sorted:t('Sorted','已整理'),history:t('History','记录')})[tab.dataset.place];if(tab.dataset.place===place)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current');}
+    for(const name of ['today','sorted','rules','history'])$(name+'-view').hidden=name!==place;
+    for(const tab of document.querySelectorAll('[data-place]')){tab.textContent=({today:t('Today','今天'),sorted:t('All mail','全部邮件'),rules:t('Rules','规则'),history:t('Changes','改动')})[tab.dataset.place];if(tab.dataset.place===place)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current');}
     $('places').setAttribute('aria-label',t('Places','页面'));
-    document.body.classList.toggle('today-health-error',place==='today'&&Boolean(bridge.loadError?.()));
     document.querySelector('.topbar .gh').hidden=true;
     $('refresh').hidden=true;
     document.querySelector('.topbar .gh').setAttribute('aria-label',t('Source','源码'));
     document.querySelector('.topbar .gh').title=t('Source','源码');
     if(place==='today')renderToday();
     renderSorted();
+    if(place==='rules')renderRules();
     if(place==='history')renderHistory();
   });
 }
 
 let sheetMailbox='all';
+function allSheetItems(){return review.data.proposal?.items||[];}
 function sheetItems(){return (review.data.proposal?.items||[]).filter(item=>sheetMailbox==='all'||mailboxOf(item)===sheetMailbox);}
 function openSheet(button,mailbox='all'){
-  opener=button||document.activeElement;openerKey=opener?.dataset?.focus||(place==='history'?'review-history':'review-'+(mailbox==='all'?mailboxOf(review.data.proposal?.items?.[0]||{}):mailbox));sheetMailbox=mailbox;clearTimeout(closingTimer);renderSheet();
-  const sheet=$('cleanup-sheet');if(!sheet.open)sheet.showModal();requestAnimationFrame(()=>sheet.classList.add('shown'));
+  opener=button||document.activeElement;openerKey=opener?.dataset?.focus||(place==='history'?'review-history':'review-all');sheetMailbox=mailbox;clearTimeout(closingTimer);renderSheet();
+  const sheet=$('cleanup-sheet');if(!sheet.open)sheet.showModal();drawShelves();requestAnimationFrame(()=>sheet.classList.add('shown'));
   sheet.querySelector('button')?.focus();
 }
 function closeSheet(){
@@ -349,13 +429,18 @@ function closeSheet(){
 function renderSheet(){
   preserveFocus(()=>{
     const items=sheetItems(),proposal=review.data.proposal,groups=groupSenders(items,{byRule:true}),state=!loaded?'loading':!proposal?'none':review.policyChanged?'policy':review.consumed?'consumed':review.queued?'approved':!items.length?'empty':'waiting';
-    const messages={policy:freshListCopy(),loading:t('Getting the latest list…','正在获取最新清单…'),none:t(`No list yet. The next sort prepares one, about ${sortTime()}.`,`还没有清单。下次整理时会准备，计划约 ${sortTime()}。`),consumed:t('This list was carried out. See History for the result and Undo.','这份清单已经执行，可到记录查看结果或撤销。'),approved:t(`Approved. Waiting for ${sortTime()}.`,`已确认，等待 ${sortTime()} 整理。`),empty:t('The last sort found nothing old to clean up.','上次整理没有找到需要清理的过期邮件。')};
-    $('cleanup-panel').innerHTML=`<header class="review-head"><div class="review-title-row"><h2 id="review-title">${esc(items.length?decisionTitle(items):t('Cleanup review','查看清理清单'))}</h2><button type="button" class="btn btn-icon" data-command="close-sheet" aria-label="${esc(t('Close review','关闭清单'))}" data-focus="close-sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p class="review-impact">${esc(items[0]?.mailbox_address||t('All mailboxes','全部邮箱'))} · ${esc(conciseImpact(items,review.selected))}</p></header>
-      <div class="review-body">${safetyInfo(items,review.selected,'sheet')}<p class="review-status" role="status">${esc(error)}</p>${state==='waiting'?Object.entries(Object.groupBy(groups,group=>group.rule)).map(([rule,ruleGroups])=>`<fieldset class="review-rule"><legend><label class="check-label"><input type="checkbox" data-rule="${rule}" data-focus="rule-${rule}" ${busy?'disabled':''}>${esc(ruleName(rule,bridge.language()))} · ${ruleGroups.reduce((sum,group)=>sum+group.items.length,0)}</label></legend>${ruleGroups.map(group=>{
+    const messages={policy:freshListCopy(),loading:t('Getting the latest list…','正在获取最新清单…'),none:t(`No list yet. The next sort prepares one, about ${sortTime()}.`,`还没有清单。下次整理时会准备，计划约 ${sortTime()}。`),consumed:t('This list was carried out. See Changes for the result and Undo.','这份清单已经执行，可到「改动」查看结果或撤销。'),approved:t(`Approved. Waiting for ${sortTime()}.`,`已确认，等待 ${sortTime()} 整理。`),empty:t('The last sort found nothing old to clean up.','上次整理没有找到需要清理的过期邮件。')};
+    const boxes=[...new Set(allSheetItems().map(mailboxOf))],chosen=items.filter(item=>review.selected.has(mailKey(item))).length,at=next()?formatTime(next()):'';
+    const segment=boxes.length>1?`<div class="seg" role="group" aria-label="${esc(t('Mailbox','邮箱'))}">${['all',...boxes].map(key=>`<button type="button" data-command="sheet-box" data-id="${esc(key)}" data-focus="box-${esc(key)}" aria-pressed="${sheetMailbox===key}">${esc(key==='all'?t('Both','两个都看'):boxName(mailboxLabel(key)))}${key==='all'?'':` <b>${allSheetItems().filter(item=>mailboxOf(item)===key).length}</b>`}</button>`).join('')}</div>`:'';
+    const title=items.length&&state==='waiting'?count(items.length,'1 can go',`${items.length} can go`,`${items.length} 封可以清走`):t('Cleanup review','查看清理清单');
+    const move=chosen?(at?count(chosen,`Move 1 out at ${at}`,`Move ${chosen} out at ${at}`,`${at} 移出 ${chosen} 封`):count(chosen,'Move 1 out',`Move ${chosen} out`,`移出 ${chosen} 封`)):t('None chosen','没有选中');
+    shelves.set('sheet',state==='waiting'?items:[]);
+    $('cleanup-panel').innerHTML=`<header class="review-head"><button type="button" class="backto" data-command="close-sheet" aria-label="${esc(t('Close review','关闭清单'))}" data-focus="close-sheet">${back}${esc(t('Today','今天'))}</button><div class="bar"><h2 id="review-title">${esc(title)}</h2>${segment}</div><p class="review-impact">${esc(items[0]&&boxes.length<2&&items[0].mailbox_address?items[0].mailbox_address+' · ':'')}${esc(conciseImpact(items,review.selected))}</p></header>
+      <div class="review-body">${state==='waiting'?'<div class="shelf" data-shelf="sheet"></div>':''}${safetyInfo(items,review.selected,'sheet')}<p class="review-status" role="status">${esc(error)}</p>${state==='waiting'?Object.entries(Object.groupBy(groups,group=>group.rule)).map(([rule,ruleGroups])=>`<fieldset class="review-rule"><legend><label class="check-label"><input type="checkbox" data-rule="${rule}" data-focus="rule-${rule}" ${busy?'disabled':''}>${esc(ruleName(rule,bridge.language()))} · ${ruleGroups.reduce((sum,group)=>sum+group.items.length,0)}</label></legend><div class="senders">${ruleGroups.map(group=>{
         const n=group.items.filter(item=>review.selected.has(mailKey(item))).length,open=expanded.has(group.key);
-        return `<div class="sender-group" data-group="${esc(group.key)}"><div class="sender-row"><input type="checkbox" class="sender-select" data-sender="${esc(group.key)}" data-focus="sender-${esc(group.key)}" aria-label="${esc(t('Select mail from ','选择来自 ')+group.name)}" ${busy?'disabled':''}><button type="button" class="sender-expand" data-command="expand-sender" data-id="${esc(group.key)}" data-focus="expand-${esc(group.key)}" aria-expanded="${open}"><strong>${esc(group.name)}</strong> <span class="${n!==group.items.length?'selected-count':''}">${n} ${t('of','/')} ${group.items.length}</span></button></div>${n<group.items.length?`<button type="button" class="btn text-button protect-sender" data-command="protect" data-id="${esc(group.key)}" title="${esc(t('Never propose mail from '+group.name+' again','以后不再提议清理 '+group.name+' 的邮件'))}" ${busy?'disabled':''}>${esc(t('Protect this sender','保护这位发件人'))}</button>`:''}${open?group.items.map(item=>`<div class="review-item"><input type="checkbox" id="review-${esc(mailKey(item))}" data-item="${esc(mailKey(item))}" data-focus="item-${esc(mailKey(item))}" ${review.selected.has(mailKey(item))?'checked':''}><label for="review-${esc(mailKey(item))}">${esc(item.subject)}</label><small>${esc(formatDay(item.date))} · ${esc(typeof item.primary!=='boolean'?t('Tab unknown','标签页未知'):item.primary?t('Primary','主要'):t('Other tab','其他标签页'))} · ${esc(typeof item.unread!=='boolean'?t('Read status unknown','已读状态未知'):item.unread?t('Unread','未读'):t('Read','已读'))}</small></div>`).join(''):''}</div>`;
-      }).join('')}</fieldset>`).join(''):`<p class="quiet-line">${esc(messages[state]||'')}</p>`}</div>
-      <footer class="review-footer"><div class="actions">${state==='waiting'?`<button type="button" class="btn primary" data-command="approve" data-focus="sheet-approve" ${noWrite()||!items.some(item=>review.selected.has(mailKey(item)))?'disabled':''}>${esc(t(`Approve ${items.filter(item=>review.selected.has(mailKey(item))).length} of ${items.length}`,`${items.length} 封中选了 ${items.filter(item=>review.selected.has(mailKey(item))).length} 封，确认清理`))}</button>`:''}${button(t('Refresh the list','刷新清单'),'reload-review')}${button(t('Change cleanup rules','修改清理规则'),'cleanup-settings')}</div>${bridge.getConfig()?.enabled===false?`<p class="review-status">${esc(t('Sorting is off. Turn it on in Settings before approving.','整理已关闭，请在设置中开启后再确认。'))}</p>`:''}</footer>`;
+        return `<div class="sender-group${n?'':' off'}" data-group="${esc(group.key)}"><div class="sender-row"><input type="checkbox" class="sender-select" data-sender="${esc(group.key)}" data-focus="sender-${esc(group.key)}" aria-label="${esc(t('Select mail from ','选择来自 ')+group.name)}" ${busy?'disabled':''}><button type="button" class="sender-expand" data-command="expand-sender" data-id="${esc(group.key)}" data-focus="expand-${esc(group.key)}" aria-expanded="${open}"><b class="${n!==group.items.length?'selected-count':''}">${n===group.items.length?n:n+' / '+group.items.length}</b><strong>${esc(group.name)}</strong>${chevron}</button></div>${open?`<p class="sender-address">${esc(senderAddress(group.from))} · ${esc(mailboxLabel(group.mailbox))}</p>${group.items.map(item=>`<div class="review-item"><input type="checkbox" id="review-${esc(mailKey(item))}" data-item="${esc(mailKey(item))}" data-focus="item-${esc(mailKey(item))}" ${review.selected.has(mailKey(item))?'checked':''}><label for="review-${esc(mailKey(item))}">${esc(item.subject)}</label><small>${esc(formatDay(item.date))} · ${esc(typeof item.primary!=='boolean'?t('Tab unknown','标签页未知'):item.primary?t('Primary','主要'):t('Other tab','其他标签页'))} · ${esc(typeof item.unread!=='boolean'?t('Read status unknown','已读状态未知'):item.unread?t('Unread','未读'):t('Read','已读'))}</small></div>`).join('')}<div class="actions sender-actions"><button type="button" class="btn" data-command="move-sender" data-id="${esc(group.key)}" data-focus="move-${esc(group.key)}" ${noWrite()||!n?'disabled':''}>${esc(count(n,'Move only this one out',`Move only these ${n} out`,`只移出这 ${n} 封`))}</button></div>`:''}${open||n<group.items.length?`<button type="button" class="btn bare protect-sender" data-command="protect" data-id="${esc(group.key)}" title="${esc(t('Never propose mail from '+group.name+' again','以后不再提议清理 '+group.name+' 的邮件'))}" ${busy?'disabled':''}>${lock}${esc(t('Always keep','以后都留下'))}</button>`:''}</div>`;
+      }).join('')}</div></fieldset>`).join(''):`<p class="quiet-line">${esc(messages[state]||'')}</p>`}</div>
+      <footer class="review-footer"><div class="actions">${state==='waiting'?`<button type="button" class="btn primary" data-command="approve" data-focus="sheet-approve" ${noWrite()||!chosen?'disabled':''}>${esc(move)}</button>`:''}${button(t('Refresh the list','刷新清单'),'reload-review')}${button(t('Change cleanup rules','修改清理规则'),'cleanup-settings')}</div>${config().enabled===false?`<p class="review-status">${esc(t('Sorting is off. Turn it on in Settings before approving.','整理已关闭，请在设置中开启后再确认。'))}</p>`:''}</footer>`;
     if(state==='policy'){
       for(const impact of $('cleanup-panel').querySelectorAll('.review-impact'))impact.textContent=t('Waiting for a fresh list','等待新清单');
       const approve=document.createElement('button');approve.type='button';approve.className='btn primary';approve.disabled=true;approve.textContent=t('Approve after the fresh list arrives','新清单出来后才能确认');
@@ -363,7 +448,12 @@ function renderSheet(){
     }
     for(const group of groups){const input=[...document.querySelectorAll('[data-sender]')].find(node=>node.dataset.sender===group.key);if(input){const n=group.items.filter(item=>review.selected.has(mailKey(item))).length;input.checked=n===group.items.length;input.indeterminate=n>0&&n<group.items.length;}}
     for(const input of document.querySelectorAll('[data-rule]')){const ruleItems=items.filter(item=>item.rule===input.dataset.rule),n=ruleItems.filter(item=>review.selected.has(mailKey(item))).length;input.checked=n===ruleItems.length;input.indeterminate=n>0&&n<ruleItems.length;}
+    drawShelves();
   });
+}
+function openSettingsAt(id){
+  if($('cleanup-sheet').open)closeSheet();
+  setTimeout(()=>{bridge.showSettings();setTimeout(()=>{const section=$(id);if(section){section.open=true;section.scrollIntoView();}},0);},230);
 }
 
 document.addEventListener('click',async event=>{
@@ -375,7 +465,9 @@ document.addEventListener('click',async event=>{
   if(command==='done')return mark((bridge.getMail()?.items||[]).filter(item=>mailKey(item)===id));
   if(command==='bulk')return mark(bridge.shownItems().filter(item=>!requestStatus(mailKey(item))));
   if(command==='show-all'){showAll=!showAll;render();}
-  if(command==='show-done'){showDone=!showDone;render();}
+  if(command==='fold'){fold=fold===id?'':id;render();}
+  if(command==='sheet-box'){sheetMailbox=id;renderSheet();}
+  if(command==='protected-settings')openSettingsAt('settings-protected');
   if(command==='clear')bridge.clearFilters();
   if(command==='mail-details'){showMailDetails=!showMailDetails;renderSorted();}
   if(command==='history')setPlace('history');
@@ -385,11 +477,8 @@ document.addEventListener('click',async event=>{
   if(command==='review')openSheet(control,control.dataset.mailbox||'all');
   if(command==='close-sheet')closeSheet();
   if(command==='reload-review'){await load();if($('cleanup-sheet').open)renderSheet();}
-  if(command==='approve-mailbox'){
-    const mailbox=control.dataset.mailbox;
-    for(const item of review.data.proposal.items)review.setItem(mailKey(item),mailboxOf(item)===mailbox||review.data.approval?.selected?.includes(mailKey(item)));
-    await approve(mailbox);
-  }
+  if(command==='approve-mailbox')await approve(control.dataset.mailbox);
+  if(command==='move-sender'){const group=groupSenders(sheetItems(),{byRule:true}).find(group=>group.key===id);if(group)await approve(group.mailbox,new Set(group.items.map(mailKey)));}
   if(command==='approve')await approve();
   if(command==='undo-approval')await undoApproval();
   if(command==='undo-request')await undoRequest(dealt.requests.find(request=>request.id===id));
@@ -400,7 +489,7 @@ document.addEventListener('click',async event=>{
     const ok=await perform(async()=>{await review.protect(group.from);for(const item of review.data.proposal.items)if(senderAddress(item.from)===senderAddress(group.from))review.setItem(mailKey(item),false);});
     if(ok){announce(t('Sender protected. ','已保护这位发件人。')+freshListCopy());renderSheet();}
   }
-  if(command==='cleanup-settings'){closeSheet();setTimeout(()=>{bridge.showSettings();setTimeout(()=>{const section=$('settings-cleanup');if(section){section.open=true;section.scrollIntoView();}},0);},230);}
+  if(command==='cleanup-settings')openSettingsAt('settings-cleanup');
   if(command==='simulate'&&runner){const ok=await perform(()=>runner.run());if(ok)announce(t('Sort complete. The report shows what changed.','模拟整理完成，报告已更新。'));}
 });
 
@@ -426,20 +515,21 @@ $('cleanup-sheet').addEventListener('keydown',event=>{
 document.addEventListener('keydown',event=>{
   if(!globalThis.Appearance?.shortcutsOn()||event.metaKey||event.ctrlKey||event.altKey||event.target.closest('input,textarea,select,[contenteditable=true],dialog[open]'))return;
   const key=event.key.toLowerCase();
-  if(goPrefix){goPrefix=false;const destination={t:'today',s:'sorted',h:'history'}[key];if(destination){event.preventDefault();setPlace(destination,{focus:true});}return;}
+  if(goPrefix){goPrefix=false;const destination={t:'today',s:'sorted',r:'rules',h:'history'}[key];if(destination){event.preventDefault();setPlace(destination,{focus:true});}return;}
   if(key==='g'){goPrefix=true;setTimeout(()=>goPrefix=false,1000);return;}
   if(key==='/'){event.preventDefault();setPlace('sorted');$('q').focus();return;}
   if(key==='z'&&lastUndo){event.preventDefault();lastUndo();return;}
-  if(key==='?'){event.preventDefault();announce(t('j / k · move through mail. o / Enter · open Gmail. e · done. z · undo. / · search. g then t / s / h · Today / Sorted / History.','j / k 移动，o 或回车在 Gmail 打开，e 处理完，z 撤销，/ 搜索，g 后按 t / s / h 切换今天、已整理、记录。'));return;}
+  if(key==='?'){event.preventDefault();announce(t('j / k · move through mail. o / Enter · open Gmail. e · done. z · undo. / · search. g then t / s / r / h · Today / All mail / Rules / Changes.','j / k 移动，o 或回车在 Gmail 打开，e 处理完，z 撤销，/ 搜索，g 后按 t / s / r / h 切换今天、全部邮件、规则、改动。'));return;}
   const entries=[...document.querySelectorAll(place==='today'?'.need-entry':place==='sorted'?'.mail':'.no-shortcuts')],current=document.activeElement.closest('.need-entry,.mail'),index=entries.indexOf(current);
   if((key==='j'||key==='k')&&entries.length){event.preventDefault();const target=entries[(index+(key==='j'?1:-1)+entries.length)%entries.length];target.querySelector('summary,a')?.focus();}
   if(key==='o'&&current){event.preventDefault();current.querySelector('a')?.click();}
   if(key==='e'&&current){event.preventDefault();current.querySelector('[data-command=done]')?.click();}
 });
 
+document.addEventListener('toggle',event=>{const entry=event.target;if(entry.classList?.contains('need-entry'))openMail[entry.open?'add':'delete'](entry.dataset.id);},true);
 installMailSettings(bridge);
 globalThis.Mailroom={render,renderSorted,setPlace,openSheet,closeSheet,review,dealt,runner,load};
 const languageIcon=()=>{const node=$('suite-language-toggle');if(node&&!node.querySelector('svg'))node.innerHTML=globe;};
 new MutationObserver(languageIcon).observe(document.querySelector('header.topbar'),{subtree:true,childList:true});languageIcon();
-matchMedia('(max-width:899px)').addEventListener('change',()=>render());
+let resizeTimer=null;addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(drawShelves,120);});
 bridge.subscribe(load);render();if(bridge.demo){await runner.ready;await bridge.localWrite('demo-initial-state',()=>{});}await load();
