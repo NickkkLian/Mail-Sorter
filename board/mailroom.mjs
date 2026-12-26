@@ -97,7 +97,7 @@ async function mark(items){
 async function approve(mailbox=sheetMailbox,only=null){
   if(noWrite(mailbox)||!review.selected.size||review.consumed||review.policyChanged)return;
   const selected=new Set((review.data.proposal?.items||[]).filter(item=>(mailbox==='all'||mailboxOf(item)===mailbox)&&review.selected.has(mailKey(item))&&(!only||only.has(mailKey(item)))).map(mailKey));
-  if(!selected.size)return;
+  if(!selected.size){render();if($('cleanup-sheet').open)renderSheet();return;}   // the list was exchanged under the button: show the new one
   optimisticApproval=new Set([...(review.queued?review.data.approval.selected:[]),...selected]);render();
   let accepted;
   const ok=await perform(async()=>{accepted=await review.approve({append:review.queued,selected});},{paint:false});
@@ -482,7 +482,7 @@ document.addEventListener('click',async event=>{
   if(command==='close-sheet')closeSheet();
   if(command==='reload-review'){await load();if($('cleanup-sheet').open)renderSheet();}
   if(command==='approve-mailbox')await approve(control.dataset.mailbox,offered.today);
-  if(command==='move-sender'){const group=groupSenders(sheetItems(),{byRule:true}).find(group=>group.key===id);if(group)await approve(group.mailbox,new Set(group.items.map(mailKey)));}
+  if(command==='move-sender'){const group=groupSenders(sheetItems(),{byRule:true}).find(group=>group.key===id);if(group)await approve(group.mailbox,new Set(group.items.map(mailKey).filter(key=>offered.sheet.has(key))));}
   if(command==='approve')await approve(sheetMailbox,offered.sheet);
   if(command==='undo-approval')await undoApproval();
   if(command==='undo-request')await undoRequest(dealt.requests.find(request=>request.id===id));
