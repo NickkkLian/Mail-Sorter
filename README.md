@@ -9,18 +9,18 @@ in your own private repository, and the review page (the *board*) reads that rep
 
 **[Open the fictional demo](https://nickkklian.github.io/Mail-Sorter/?demo=1)**
 
-![The board on Today with fictional mail: unread per account, a cleanup to approve, the latest change with Undo, and the mail that needs you](docs/screenshot-board.png)
+![Today with fictional mail: employer answers as cards, other mail that needs you, and one place for the mail that can go](docs/screenshot-board.png)
 
 ## What it does
 
 Words used below: the *digest* is the list of sorted mail the board shows; a *wake* is one
 scheduled run of the GitHub Action.
 
-The board opens on Today, with one unread meter per account, a cleanup decision and mail that needs you. Sorted holds search, folders and filtered bulk Done. History records cleanup and Done requests with Undo. The fictional demo at `?demo=1` includes a local sort control.
+The board opens on Today: answers from employers first, then other mail that needs you, and one place for the mail that can go. Receipts, opened mail, older mail and absence notes are folded under three or four small buttons. The page tells these apart from the folder, sender and subject (`board/kinds.mjs`), and counts a mail as needing you when it is unsure. All mail holds search, folders and filtered bulk Done. Rules shows when mail may go. Changes shows unread per account, incoming mail and every cleanup and Done request with Undo. The fictional demo at `?demo=1` includes a local sort control.
 
 Rules cover old one-time codes, shipping notices, past events, promotions, newsletters, app/social notices and routine resolved security notices. Uncertain or overlapping evidence stays. Eight keep categories plus Unsorted use stable keys; Needs reply is a separate flag. The digest is capped independently of the retention scan.
 
-Each completed mail cycle can save unread conversation counts in Primary and across all Inbox tabs. Until a real comparison confirms the count, the meter shows “unread in the sorted list”. After checking Gmail, a mailbox counter in the digest can carry `inbox_count_verified: true`. History keeps 60 readings, and the chart groups them into days.
+Each completed mail cycle can save unread conversation counts in Primary and across all Inbox tabs. Until a real comparison confirms the count, the meter shows “unread in the sorted list”. After checking Gmail, a mailbox counter in the digest can carry `inbox_count_verified: true`. Changes keeps 60 readings, and the chart groups them into days.
 
 Protect sender changes the safety policy. Approval waits until a scheduled sort prepares a fresh list. The demo follows this boundary too. Archive keeps mail in All Mail, where Undo can put it back. Gmail deletes Trash for good after 30 days, so Trash Undo works only until then.
 
@@ -78,7 +78,7 @@ DRY_RUN=1 node mail/scripts/classify.mjs
 
 The suite preloads a network blocker and tests rules, protection, disabled behavior, provider request shapes, durable journal ordering, approval conflicts/replay, interrupted operations, undo and the real review renderer in a DOM harness. The 200-message cleanup fixture is entirely synthetic. Its scores are safety checks, not measured mailbox accuracy.
 
-Optional browser checks use Playwright Core and a headless Chromium installation: `PLAYWRIGHT_MODULE=/absolute/path/to/playwright-core/index.mjs CHROME_PATH=/path/to/chromium node scripts/browser-dealt.mjs`. The script serves this checkout on localhost:8765, blocks external requests, and tests EN/ZH, light/dark, desktop/phone, Dealt, bulk, Undo and Settings. A synthetic in-memory Contents API verifies the connected UI without a repository token or mailbox. Screenshots go to `evidence/` (override with `EVIDENCE_DIR`).
+Optional browser checks use Playwright Core and a headless Chromium installation: `PLAYWRIGHT_MODULE=/absolute/path/to/playwright-core/index.mjs CHROME_PATH=/path/to/chromium node scripts/browser-dealt.mjs` (and `node scripts/browser-today.mjs`, which clicks through every control of the demo). The script serves this checkout on localhost:8765, blocks external requests, and tests EN/ZH, light/dark, desktop/phone, Dealt, bulk, Undo and Settings. A synthetic in-memory Contents API verifies the connected UI without a repository token or mailbox. Screenshots go to `evidence/` (override with `EVIDENCE_DIR`).
 
 `DRY_RUN=1` exits without connecting or writing state. `DRY_RUN=proposal` is a separate metadata-only mode for an enabled local installation: it writes proposals/digest locally, suppresses every mailbox mutation, ignores queued approvals/undo, disables body/model reads and refuses GitHub state. Use only in a disposable copy for testing; its policy differs from body-enabled settings. The release integration test injects fake IMAP.
 
