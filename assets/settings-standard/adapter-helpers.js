@@ -18,7 +18,7 @@ window.SuiteSettingsHelpers={
     };
   },
   controls(container,noteText,buttons){
-    let note=container.querySelector('p');if(!note){note=document.createElement('p');container.append(note);}note.textContent=noteText;
+    let note=container.querySelector('p');if(!note){note=document.createElement('p');container.append(note);}note.textContent=noteText;note.hidden=!noteText;
     buttons.forEach((item,index)=>{let button=container.querySelector('#suite-app-action-'+index);if(!button){button=document.createElement('button');button.id='suite-app-action-'+index;button.type='button';container.append(button);}button.textContent=item.text;button.onclick=item.action;});
   },
   connectionNotice(elements){

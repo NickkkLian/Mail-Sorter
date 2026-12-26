@@ -67,6 +67,18 @@ const tests={
     assert.notEqual(s.gh.file('mail/config.json').rules?.O1?.action,'trash','the reload must not bring the cancelled rule back');
     assert.deepEqual(s.gh.writes,[]);return s;
   },
+  async discard_while_a_save_runs_that_then_fails_is_discarded_for_good(){
+    const s=await site();await s.ready();await s.openSettings();s.gh.holdPut=gate();s.gh.refuse=true;
+    await s.page.locator('#settings-cleanup > summary').click();await s.page.locator(firstAction).first().selectOption('trash');
+    await s.page.locator('#mail-cleanup-save').click();await s.page.waitForTimeout(200);
+    await s.page.evaluate(()=>settingsAdapter.discardSettings());   // what Discard in the closing question does
+    s.gh.holdPut.open();s.gh.holdPut=null;await s.idle();await s.page.waitForTimeout(300);await s.idle();
+    assert.equal(await s.page.locator(firstAction).first().inputValue(),'archive');
+    assert.equal(await s.page.locator(firstAction).first().isDisabled(),false,'the form can be used again');
+    s.gh.refuse=false;await s.reload();
+    assert.notEqual(s.gh.file('mail/config.json').rules?.O1?.action,'trash','the reload must not bring the discarded rule back');
+    assert.deepEqual(s.gh.writes,[]);return s;
+  },
   async a_write_without_an_answer_shows_what_the_file_holds(){
     const s=await site();await s.ready();await s.openSettings();s.gh.loseAnswer=true;
     await s.page.locator('#suite-dealt-read').click();await s.idle();

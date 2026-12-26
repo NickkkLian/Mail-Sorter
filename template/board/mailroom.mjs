@@ -6,7 +6,7 @@ import {nextSort,localTime,historySpan,groupSenders,selectedImpact,projectedDrop
 import {todayGroups} from './kinds.mjs';
 import rulesData from '../mail/scripts/rule-data.mjs';
 import {createDemoRunner} from './demo-runner.mjs';
-import {installMailSettings} from './mail-settings.mjs';
+import {installMailSettings} from './mail-settings.mjs?v=59f0f305323f';
 
 const bridge=globalThis.HeadersortBoard;
 const $=id=>document.getElementById(id);

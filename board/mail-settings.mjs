@@ -70,9 +70,12 @@ export function installMailSettings(bridge){
     save.onclick=async()=>{
       // The fields are locked while the save runs: what was typed then would be drawn over by the saved values.
       save.disabled=true;cancel.disabled=true;saving=true;lock(host,true);
-      const before=bridge.getConfig();let changed=[];
+      const before=bridge.getConfig(),mine=draft;let changed=[];
       try{const value=settings(draft);changed=Object.keys(value).filter(k=>JSON.stringify(value[k])!==JSON.stringify(baseline[k]));await bridge.saveConfig(value,baseline);lost=null;draft=null;baseline=null;drawn='';saving=false;bridge.markDirty(false);globalThis.SuiteSettings?.refresh();saved(t('Saved. The next sort prepares a fresh list with these rules.','已保存。下次整理会按新规则重新列清单。'));}
-      catch{if(changed.length){lost={...lost};for(const k of changed)if(!(k in lost))lost[k]=before?.[k];}status.textContent=t('Could not save. Check your entries and connection, then retry.','没能保存。请检查输入和连接，再重试。');}
+      catch{if(changed.length){lost={...lost};for(const k of changed)if(!(k in lost))lost[k]=before?.[k];}
+        // The form was discarded while this save still ran: its change is taken back now that the save has failed.
+        if(draft!==mine){saving=false;await bridge.discardCleanupDraft();return;}
+        status.textContent=t('Could not save. Check your entries and connection, then retry.','没能保存。请检查输入和连接，再重试。');}
       finally{saving=false;lock(host,false);save.disabled=false;cancel.disabled=false;}
     };
     cancel.onclick=async()=>{drawn='';await bridge.discardCleanupDraft();};
