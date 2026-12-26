@@ -51,6 +51,12 @@ try{
   await page.locator('.sender-expand').first().focus();await page.keyboard.press('ArrowDown');assert(await page.evaluate(()=>document.activeElement.matches('.sender-expand')));await page.keyboard.press('Space');
   assert((await number(page,'[data-command=approve]'))<total);await page.keyboard.press('Space');ok('Choose: arrows move, space keeps a sender');
   await page.keyboard.press('Escape');await page.locator('#cleanup-sheet[open]').waitFor({state:'detached'});ok('Escape closes Choose');
+  // a mail kept in Choose is kept on Today too, also when the ticks change twice before the approval
+  const today=()=>number(page,'[data-command=approve-mailbox]'),keepOne=async()=>{await page.getByRole('button',{name:'Choose',exact:true}).click();await page.locator('#cleanup-sheet[open]').waitFor();if(!await page.locator('.review-item').count())await page.locator('.sender-expand').first().click();await page.locator('.review-item input[type=checkbox]').first().click();await page.keyboard.press('Escape');await page.locator('#cleanup-sheet[open]').waitFor({state:'detached'});};
+  await keepOne();assert.equal(await today(),total-1);ok('Today counts a mail he kept in Choose');
+  await keepOne();assert.equal(await today(),total);await keepOne();const shown=await today();await page.locator('[data-command=approve-mailbox]').click();
+  await page.getByRole('button',{name:'Undo approval'}).waitFor();assert.equal(await page.evaluate(()=>Mailroom.review.data.approval.selected.length),shown);ok('Today approves exactly the number on its button');
+  await page.getByRole('button',{name:'Undo approval'}).click();await page.locator('[data-command=approve-mailbox]').waitFor();await keepOne();
 
   await page.getByRole('button',{name:`Move all ${total} out`}).click();
   await page.getByRole('button',{name:'Undo approval'}).waitFor();assert.match(await text(page,'.tray h2'),new RegExp('^'+total+' leave at '));ok('Move all prepares, it does not move');

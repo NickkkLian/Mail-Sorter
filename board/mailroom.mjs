@@ -181,8 +181,9 @@ function tray(){
   const proposal=review.data.proposal,at=next()?formatTime(next()):'';
   if(review.policyChanged){const mailbox=mailboxOf(proposal?.items?.[0]||{});return `<div class="tray"><h2>${esc(t('Waiting for a fresh list','等待新清单'))}</h2>${note(clock,esc(freshListCopy()))}<div class="go"><button type="button" class="btn primary" disabled>${esc(t('Waiting for a fresh list','等待新清单'))}</button>${button(t('Review status','查看清单状态'),'review',`data-focus="review-${mailbox}" data-mailbox="${mailbox}"`)}${button(t('Get the latest list','获取最新清单'),'reload-review')}</div></div>`;}
   const items=proposal&&!review.consumed?proposal.items||[]:[];
-  const approved=optimisticApproval||new Set(review.queued?review.data.approval?.selected:[]);
+  const approved=approvedKeys();
   const leaving=items.filter(item=>approved.has(mailKey(item))),open=items.filter(item=>!approved.has(mailKey(item))),live=open.filter(item=>review.selected.has(mailKey(item)));
+  offered.today=new Set(live.map(mailKey));
   const trashed=list=>list.filter(item=>item.action==='trash').length;
   const kept=list=>trashed(list)?t(`${trashed(list)} of them go to Trash, where Gmail deletes for good after 30 days.`,`其中 ${trashed(list)} 封进垃圾箱，Gmail 30 天后彻底删除。`):t('Nothing is deleted. Gmail keeps them in All Mail.','不会删除任何邮件，Gmail「所有邮件」里都在。');
   const picture=(name,list)=>{shelves.set(name,list);return `<button type="button" class="shelf" data-shelf="${name}" data-command="review" data-focus="shelf" aria-label="${esc(t('See all senders','看全部发件人'))}"></button>${shelfKey(list)}`;};
@@ -415,22 +416,25 @@ function render(){
 }
 
 let sheetMailbox='all';
-function allSheetItems(){return review.data.proposal?.items||[];}
-function sheetItems(){return (review.data.proposal?.items||[]).filter(item=>sheetMailbox==='all'||mailboxOf(item)===sheetMailbox);}
+const approvedKeys=()=>optimisticApproval||new Set(review.queued?review.data.approval?.selected:[]);
+const offered={today:new Set(),sheet:new Set()};   // the mails counted on each approve button; an approval never covers more than these
+function allSheetItems(){const sent=approvedKeys();return (review.data.proposal?.items||[]).filter(item=>!sent.has(mailKey(item)));}
+function sheetItems(){return allSheetItems().filter(item=>sheetMailbox==='all'||mailboxOf(item)===sheetMailbox);}
 function openSheet(button,mailbox='all'){
   opener=button||document.activeElement;openerKey=opener?.dataset?.focus||(place==='history'?'review-history':'review-all');sheetMailbox=mailbox;clearTimeout(closingTimer);renderSheet();
   const sheet=$('cleanup-sheet');if(!sheet.open)sheet.showModal();drawShelves();requestAnimationFrame(()=>sheet.classList.add('shown'));
   sheet.querySelector('button')?.focus();
 }
 function closeSheet(){
-  const sheet=$('cleanup-sheet');sheet.classList.remove('shown');clearTimeout(closingTimer);
+  const sheet=$('cleanup-sheet');render();sheet.classList.remove('shown');clearTimeout(closingTimer);   // Today counts the new ticks
   closingTimer=setTimeout(()=>{sheet.close();const target=opener?.isConnected&&opener.checkVisibility()?opener:[...document.querySelectorAll('[data-focus]')].find(node=>node.dataset.focus===openerKey)||document.querySelector('[data-place=today]');target?.focus({preventScroll:true});},matchMedia('(prefers-reduced-motion: reduce)').matches?0:220);
 }
 function renderSheet(){
   preserveFocus(()=>{
-    const items=sheetItems(),proposal=review.data.proposal,groups=groupSenders(items,{byRule:true}),state=!loaded?'loading':!proposal?'none':review.policyChanged?'policy':review.consumed?'consumed':review.queued?'approved':!items.length?'empty':'waiting';
+    const items=sheetItems(),proposal=review.data.proposal,groups=groupSenders(items,{byRule:true}),state=!loaded?'loading':!proposal?'none':review.policyChanged?'policy':review.consumed?'consumed':!items.length?review.queued?'approved':'empty':'waiting';
     const messages={policy:freshListCopy(),loading:t('Getting the latest list…','正在获取最新清单…'),none:t(`No list yet. The next sort prepares one, about ${sortTime()}.`,`还没有清单。下次整理时会准备，计划约 ${sortTime()}。`),consumed:t('This list was carried out. See Changes for the result and Undo.','这份清单已经执行，可到「改动」查看结果或撤销。'),approved:t(`Approved. Waiting for ${sortTime()}.`,`已确认，等待 ${sortTime()} 整理。`),empty:t('The last sort found nothing old to clean up.','上次整理没有找到需要清理的过期邮件。')};
-    const boxes=[...new Set(allSheetItems().map(mailboxOf))],chosen=items.filter(item=>review.selected.has(mailKey(item))).length,at=next()?formatTime(next()):'';
+    const boxes=[...new Set(allSheetItems().map(mailboxOf))],picked=items.filter(item=>review.selected.has(mailKey(item))),chosen=picked.length,at=next()?formatTime(next()):'';
+    offered.sheet=new Set(picked.map(mailKey));
     const segment=boxes.length>1?`<div class="seg" role="group" aria-label="${esc(t('Mailbox','邮箱'))}">${['all',...boxes].map(key=>`<button type="button" data-command="sheet-box" data-id="${esc(key)}" data-focus="box-${esc(key)}" aria-pressed="${sheetMailbox===key}">${esc(key==='all'?t('Both','两个都看'):boxName(mailboxLabel(key)))}${key==='all'?'':` <b>${allSheetItems().filter(item=>mailboxOf(item)===key).length}</b>`}</button>`).join('')}</div>`:'';
     const title=items.length&&state==='waiting'?count(items.length,'1 can go',`${items.length} can go`,`${items.length} 封可以清走`):t('Cleanup review','查看清理清单');
     const move=chosen?(at?count(chosen,`Move 1 out at ${at}`,`Move ${chosen} out at ${at}`,`${at} 移出 ${chosen} 封`):count(chosen,'Move 1 out',`Move ${chosen} out`,`移出 ${chosen} 封`)):t('None chosen','没有选中');
@@ -477,9 +481,9 @@ document.addEventListener('click',async event=>{
   if(command==='review')openSheet(control,control.dataset.mailbox||'all');
   if(command==='close-sheet')closeSheet();
   if(command==='reload-review'){await load();if($('cleanup-sheet').open)renderSheet();}
-  if(command==='approve-mailbox')await approve(control.dataset.mailbox);
+  if(command==='approve-mailbox')await approve(control.dataset.mailbox,offered.today);
   if(command==='move-sender'){const group=groupSenders(sheetItems(),{byRule:true}).find(group=>group.key===id);if(group)await approve(group.mailbox,new Set(group.items.map(mailKey)));}
-  if(command==='approve')await approve();
+  if(command==='approve')await approve(sheetMailbox,offered.sheet);
   if(command==='undo-approval')await undoApproval();
   if(command==='undo-request')await undoRequest(dealt.requests.find(request=>request.id===id));
   if(command==='undo-run')await undoRun(id);

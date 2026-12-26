@@ -2,7 +2,7 @@
 <html lang="en" data-suite-scale="fluid">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3zLLbLXBlNx34slDVnv9zr94g8i+6uj1q9Pt67qLNQo=' 'sha256-9Q4lbDxmkKa0OiSEdhM3shTqoTB8RwPSia5TbLdwrmM=' 'sha256-/46Bqio80s2CmyDlRf/EpQl8JTXxfme0gW3U/eVA6y4=' 'sha256-0bE6bSmnaEwLPuwdM5ypSwm4VlPTJvMY9Zl/7b/KqhY='; connect-src https://api.github.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3zLLbLXBlNx34slDVnv9zr94g8i+6uj1q9Pt67qLNQo=' 'sha256-9Q4lbDxmkKa0OiSEdhM3shTqoTB8RwPSia5TbLdwrmM=' 'sha256-/46Bqio80s2CmyDlRf/EpQl8JTXxfme0gW3U/eVA6y4=' 'sha256-D/9yznJmejWrT6/al1hXx8TTa1ZlXbMdXbP93dXWKv0='; connect-src https://api.github.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <script>/*zoom-unit*/(function(){try{if(!window.matchMedia||!matchMedia("(hover: hover) and (pointer: fine)").matches)return;var r=document.documentElement;function s(){if(outerWidth>0)r.style.setProperty("--win-w",outerWidth+"px")}s();["resize","load","pageshow"].forEach(function(e){addEventListener(e,s)})}catch(e){}})();</script>
 <script src="assets/settings-standard/core.js"></script>
 <script>/* appearance boot — runs before any stylesheet so the stored palette and light/dark apply on the first paint */(function(){try{var d=document.documentElement,L=window.localStorage,t=L.getItem(HubSettingsContract.preferenceKey("nl-theme")),s=L.getItem(HubSettingsContract.preferenceKey("nl-scheme"));if(s===null){var o=L.getItem(HubSettingsContract.preferenceKey("theme"))||L.getItem(HubSettingsContract.preferenceKey("qm-theme"));if(o==='dark'||o==='light')s=o;}if(t==='paper'||t==='ink')d.setAttribute('data-theme',t);if(s==='dark'||s==='light')d.setAttribute('data-scheme',s);}catch(e){}})();</script>
@@ -743,7 +743,7 @@ const configQueue=SafeMerge.serial(async (message,key,revision)=>{return HubSett
   }catch(error){appSave.fail(token,error);throw error;}
 });});
 function saveConf(message){
-  const key=appSave.key(),revision=appSave.pending(key,()=>{CONF=SafeMerge.formChanges(BASE_CONF,retryConfig,CONF);return saveConf(message);});
+  const key=appSave.key(),revision=appSave.pending(key,()=>{CONF={...CONF,...SafeMerge.formChanges(BASE_CONF,retryConfig)};return saveConf(message);});
   retryConfig=SafeMerge.snapshot(CONF);UnsavedCopy.keep(key,BASE_CONF,CONF);return configQueue(message,key,revision);
 }
 
@@ -976,7 +976,7 @@ globalThis.HeadersortBoard={
   get:(path,fresh)=>ghGet(path,fresh),
   put:async(path,data,sha,message)=>{const key=appSave.key(path),revision=appSave.pending(key,async()=>{const fresh=await ghGet(path,true);if(!SafeMerge.same(fresh.data,data)&&fresh.sha!==sha)throw new HubSettingsContract.SettingsError('conflict');return HeadersortBoard.put(path,data,fresh.sha,message);});const token=appSave.start(key,revision);try{return await HubSettingsRuntime.track(async()=>{const r=await ghPut(path,data,sha,message);if(!r.ok)throw Error('HTTP '+r.status);const result=await r.json();appSave.succeed(token);document.dispatchEvent(new Event("headersort-data"));return result;});}catch(error){appSave.fail(token,error);throw error;}},
   isDirty:()=>mailCleanupDirty,markDirty:value=>{mailCleanupDirty=Boolean(value);appSave.draft('cleanup-form',mailCleanupDirty);},
-  saveConfig:async(value,baseline=CONF)=>HubSettingsRuntime.track(async()=>{if(DEMO)return localDemoWrite('mail/config.json',()=>{CONF=value;render();});return HubSettingsRuntime.track(async()=>{/* settings workflow */const before=CONF;CONF=SafeMerge.formChanges(baseline,value,CONF);try{await saveConf("mail: update cleanup settings");}catch{CONF=SafeMerge.rebase(value,before,CONF);throw Error("Save unavailable");}});}),
+  saveConfig:async(value,baseline=CONF)=>HubSettingsRuntime.track(async()=>{if(DEMO)return localDemoWrite('mail/config.json',()=>{CONF=value;render();});return HubSettingsRuntime.track(async()=>{/* settings workflow */const before=CONF;CONF={...CONF,...SafeMerge.formChanges(baseline,value)}/* the changed fields go onto the settings; alone they would replace the whole file */;try{await saveConf("mail: update cleanup settings");}catch{CONF=SafeMerge.rebase(value,before,CONF);throw Error("Save unavailable");}});}),
   subscribe:fn=>document.addEventListener("headersort-data",fn),
   shownItems:()=>shownDealtItems,
   language:()=>lang
