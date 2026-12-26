@@ -195,6 +195,8 @@ h2.decision-line{font-size:1.5rem}
 .mail .sender,.mail a.subj{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mail .sender{font-weight:660}
 .mail.read .sender{font-weight:400}
+.mailbox-dot{display:inline-block;width:.5rem;height:.5rem;margin-right:.5rem;border-radius:50%;background:var(--b1);box-shadow:inset 0 0 0 2px var(--b1);vertical-align:1px}
+.mailbox-dot.secondary{background:transparent}
 .mail time{font-size:.875rem;color:var(--muted);white-space:nowrap}
 .mail a.subj{color:var(--muted);line-height:2.25rem}
 .mail a.subj:hover{color:var(--text);text-decoration:underline}
