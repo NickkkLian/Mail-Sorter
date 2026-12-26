@@ -37,3 +37,44 @@
 #suite-settings-title:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .suite-panel[data-open-input="pointer"] #suite-settings-title:focus{outline:none}
 .suite-panel[data-open-input="keyboard"] #suite-settings-title:focus{outline:2px solid currentColor;outline-offset:3px}
+/* v3 rows (2026-12-26): one setting, one row; name left, control right. The doubled class outranks the scale extension. */
+.suite-panel.suite-panel .suite-panel-body section{padding:20px 0 0;border:0}
+.suite-panel.suite-panel .suite-panel-body section section{padding-top:4px}
+.suite-panel.suite-panel .suite-panel-body h2{font-size:.8125rem;font-weight:600;letter-spacing:.02em;line-height:1.4;margin:0 0 4px;opacity:.7}
+.suite-panel.suite-panel .suite-panel-body #suite-app-controls h2{margin-top:20px}
+.suite-panel.suite-panel .suite-panel-body p{margin:6px 0;font-size:.8125rem;line-height:1.45}
+.suite-panel.suite-panel .suite-panel-body .suite-row,.suite-panel.suite-panel .suite-panel-body label:has(>input[type=checkbox]){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center;min-height:52px;padding:4px 0;margin:0;border-top:1px solid var(--ss-line);font-size:.9375rem;font-weight:400}
+.suite-panel.suite-panel .suite-panel-body .suite-row>label{display:flex;align-items:center;min-height:44px;margin:0;grid-column:1;grid-row:1;font-size:.9375rem;font-weight:400;cursor:pointer}
+.suite-panel.suite-panel .suite-panel-body .suite-row>:is(input,select,button){grid-column:2;grid-row:1;justify-self:end;margin:0}
+.suite-panel.suite-panel .suite-panel-body .suite-row>select{width:auto;max-width:220px;height:40px;min-height:40px;padding:0 10px;font-size:max(.9375rem,16px)}
+.suite-panel.suite-panel .suite-panel-body .suite-row>p{grid-column:1/-1;margin:0 0 6px;opacity:.75}
+.suite-panel.suite-panel .suite-panel-body .suite-row>p:empty{display:none}
+.suite-panel.suite-panel .suite-panel-body label:has(>input[type=checkbox])>input{order:2;margin:0;justify-self:end;grid-column:2;grid-row:1}
+.suite-panel.suite-panel .suite-panel-body input[type=checkbox]{appearance:none;-webkit-appearance:none;display:inline-block;position:relative;flex:none;width:44px;height:26px;min-width:44px;min-height:26px;margin:0 8px 0 0;padding:0;border:0;border-radius:13px;background:var(--ss-control-line);cursor:pointer;vertical-align:middle}
+.suite-panel.suite-panel .suite-panel-body .suite-row>input[type=checkbox]{margin:0}
+.suite-panel.suite-panel .suite-panel-body input[type=checkbox]::before{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--ss-bg);transition:translate .16s}
+.suite-panel.suite-panel .suite-panel-body input[type=checkbox]:checked{background:var(--ss-ink)}
+.suite-panel.suite-panel .suite-panel-body input[type=checkbox]:checked::before{translate:18px}
+.suite-panel.suite-panel .suite-panel-body input[type=checkbox]:disabled{opacity:.45;cursor:default}
+.suite-panel.suite-panel .suite-panel-body input[type=checkbox][aria-busy=true]{cursor:progress}
+.suite-panel.suite-panel .suite-panel-body :is(button,a.btn){margin:4px 0}
+.suite-panel.suite-panel .suite-panel-body :is(button,a)+:is(button,a){margin-left:8px}
+.suite-panel.suite-panel .suite-panel-body .suite-actions{margin-top:8px;column-gap:8px;row-gap:0}
+.suite-panel.suite-panel .suite-panel-body .suite-actions>*{margin-left:0;margin-right:0}
+.suite-panel.suite-panel .suite-panel-body .suite-secret{gap:8px}
+.suite-panel.suite-panel .suite-panel-body .suite-secret>button{margin:0}
+.suite-panel.suite-panel .suite-panel-body :is(#suite-app-controls,#suite-data-extra)>:is(button,a.btn){margin-right:8px}
+.suite-panel.suite-panel .suite-panel-body :is(#suite-app-controls,#suite-data-extra)>:is(button,a.btn)+:is(button,a.btn){margin-left:0}
+.suite-panel.suite-panel .suite-panel-body summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-size:.9375rem}
+.suite-panel.suite-panel .suite-panel-body summary::-webkit-details-marker{display:none}
+.suite-panel.suite-panel .suite-panel-body summary{list-style:none}
+.suite-panel.suite-panel .suite-panel-body summary::after{content:'›';margin-left:auto}
+.suite-panel.suite-panel .suite-panel-body details[open]>summary::after{content:'⌄'}
+.suite-panel.suite-panel .suite-panel-body :is(#suite-section-data>details,#suite-connections>details,#suite-app-controls details){border-top:1px solid var(--ss-line)}
+.suite-panel.suite-panel .suite-panel-body #suite-section-reset{padding-top:16px}
+.suite-panel.suite-panel .suite-panel-body #suite-reset{border:0;background:none;padding:0;text-align:left;text-decoration:underline;text-underline-offset:3px;font-size:.8125rem;font-weight:400;opacity:.75}
+.suite-panel .suite-panel-header #suite-close{display:grid;place-items:center;flex:none;width:44px;height:44px;min-height:44px;padding:0;border:0;background:none}
+.suite-panel .suite-panel-header #suite-close svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.suite-panel .suite-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.suite-panel.suite-panel [hidden]{display:none!important}
+.suite-panel.suite-panel #suite-ai-model+p{display:none}

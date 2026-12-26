@@ -321,6 +321,14 @@ function renderToday(){
 
 function runLogURL(){const config=globalThis.cfg?.();return config?.owner&&config?.repo?'https://github.com/'+encodeURIComponent(config.owner)+'/'+encodeURIComponent(config.repo)+'/actions/workflows/mail-sync.yml':'https://github.com/NickkkLian/Mail-Sorter/actions';}
 
+// All mail opens with about two screens of rows; the rest comes on a button. Filters and bulk actions work on all of them.
+const LIST_FIRST=30,LIST_STEP=40;
+let listLimit=LIST_FIRST,listKey='';
+function moreMail(all){
+  const from=$('list').querySelectorAll('.mail').length;listLimit=all?Infinity:listLimit+LIST_STEP;renderSorted();
+  $('list').querySelectorAll('.mail a.subj')[from]?.focus();
+}
+
 function renderSorted(){
   const mail=bridge.getMail()||{items:[]},all=mail.items||[],state=bridge.viewState(),counts={};
   for(const item of all)counts[item.category]=(counts[item.category]||0)+1;
@@ -335,7 +343,8 @@ function renderSorted(){
   let items=all.filter(item=>state.mailboxFilter==='all'||mailboxOf(item)===state.mailboxFilter);
   if(state.filter==='__action')items=items.filter(item=>item.action&&!requestStatus(mailKey(item)));else if(state.filter!=='all')items=items.filter(item=>item.category===state.filter);
   if(state.query)items=items.filter(item=>(item.subject+' '+item.from).toLowerCase().includes(state.query));
-  const shown=items.slice(0,150);bridge.setShownItems(shown);
+  const key=JSON.stringify([state.filter,state.mailboxFilter,state.query]);if(key!==listKey){listKey=key;listLimit=LIST_FIRST;}
+  const shown=items.slice(0,listLimit),left=items.length-shown.length,step=Math.min(left,LIST_STEP);bridge.setShownItems(items);
   const filtered=state.filter!=='all'||state.mailboxFilter!=='all'||Boolean(state.query);
   const since=days=>all.filter(item=>Date.now()-Date.parse(item.date)<days*86400000).length,number=value=>Number(value||0).toLocaleString(locale());
   $('sorted-count').textContent=filtered?count(all.length,`${items.length} of 1 mail`,`${number(items.length)} of ${number(all.length)} mails`,`${number(all.length)} 封中的 ${number(items.length)} 封`)
@@ -343,12 +352,13 @@ function renderSorted(){
   const total=Number(mail.total_classified||0),floor=Boolean(mail.total_is_floor);
   $('sorted-note').textContent=t(`${floor?'At least ':''}${number(total)} sorted in total. The list keeps the newest ${mail.keep_items||300}.`,`${floor?'至少':''}已累计整理 ${number(total)} 封。列表保留最新 ${mail.keep_items||300} 封。`);
   $('clear-filters').hidden=!filtered;
-  const bulk=$('bulk');bulk.hidden=!filtered||!shown.length;bulk.disabled=noWrite();
-  bulk.textContent=count(shown.length,'Mark it done',`Mark these ${shown.length} done`,`这 ${shown.length} 封标记处理完`);
+  // One request holds at most 150 mails (DealtController), and the button says so.
+  const bulk=$('bulk');bulk.hidden=!filtered||!items.length;bulk.disabled=noWrite();
+  bulk.textContent=items.length>150?t('Mark the newest 150 done','最新 150 封标记处理完'):count(items.length,'Mark it done',`Mark these ${items.length} done`,`这 ${items.length} 封标记处理完`);
   $('list').innerHTML=shown.length?`<div class="mail-list">${shown.map(item=>{
     const id=mailKey(item),status=requestStatus(id),address=item.mailbox_address||mailboxLabel(mailboxOf(item));
     return `<article class="mail${item.unread===false?' read':''}" data-id="${esc(id)}"><span class="sender" title="${esc(item.from+' · '+formatDay(item.date)+' · '+bridge.catLabel(item.category)+(bridge.reasonFor(item)?' · '+bridge.reasonFor(item):''))}">${new Set((bridge.getMail()?.items||[]).map(mailboxOf)).size>1?`<i class="mailbox-dot ${mailboxOf(item)==='secondary'?'secondary':''}" role="img" aria-label="${esc(item.mailbox_address||mailboxLabel(mailboxOf(item)))}" title="${esc(item.mailbox_address||mailboxLabel(mailboxOf(item)))}"></i>`:''}${esc(senderName(item.from))}</span><time>${esc(when(item.date))}</time><a class="subj" href="${esc(gmailLink(item))}" target="_blank" rel="noopener" data-demo-gmail="${bridge.demo}" data-focus="sorted-open-${esc(id)}" title="${esc(bridge.subjectFor(item.subject))}">${esc(bridge.subjectFor(item.subject))}</a><span class="cat sr-only">${esc(bridge.catLabel(item.category))}</span><button type="button" class="btn bare" data-command="done" data-dealt-id="${esc(id)}" data-id="${esc(id)}" data-focus="sorted-done-${esc(id)}" ${noWrite()||status||!/^\d+$/.test(item.gmailId)?'disabled':''}>${esc(status==='queued'?t('Waiting','待生效'):status==='uncertain'?t('Check Changes','查看改动'):status?t('Done','已处理'):t('Done','处理完'))}</button>${showMailDetails?`<p class="entry-details">${esc([address,formatDay(item.date),bridge.catLabel(item.category),bridge.reasonFor(item)].filter(Boolean).join(' · '))}</p>`:''}</article>`;
-  }).join('')}</div>${items.length>150?`<p class="meter-note">${esc(t(`Showing the newest 150 of ${items.length}. Narrow the search for more. Only these 150 are marked at a time.`,`共 ${items.length} 封，先显示最新 150 封。可缩小范围查找，批量标记每次最多这 150 封。`))}</p>`:''}`:`<div class="empty"><h2>${esc(t('No mail matches','没有匹配的邮件'))}</h2>${filtered?button(t('Clear filters','清除筛选'),'clear'):''}</div>`;
+  }).join('')}</div>${left?`<div class="list-more">${button(t(`Show ${step} more`,`再显示 ${step} 封`),'list-more','data-focus="list-more"')}${left>step?button(t(`Show all ${items.length}`,`全部 ${items.length} 封`),'list-all','data-focus="list-all"'):''}</div>`:''}`:`<div class="empty"><h2>${esc(t('No mail matches','没有匹配的邮件'))}</h2>${filtered?button(t('Clear filters','清除筛选'),'clear'):''}</div>`;
   document.dispatchEvent(new Event('headersort-list'));
 }
 
@@ -477,6 +487,7 @@ document.addEventListener('click',async event=>{
   if(command==='history')setPlace('history');
   if(command==='how'){if($('cleanup-sheet').open)closeSheet();setPlace('history');$('how-it-works').open=true;$('how-it-works').scrollIntoView();}
   if(command==='older'){historyLimit+=30;renderHistory();}
+  if(command==='list-more'||command==='list-all')moreMail(command==='list-all');
   if(command==='settings')bridge.showSettings();
   if(command==='review')openSheet(control,control.dataset.mailbox||'all');
   if(command==='close-sheet')closeSheet();

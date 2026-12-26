@@ -297,24 +297,10 @@ h2.decision-line{font-size:1.5rem}
 
 /* settings panel */
 .suite-panel,.suite-confirm{font-family:var(--font-sans);font-size:.875rem;border-radius:var(--r2)!important;--ss-bg:var(--surface-raised);--ss-ink:var(--text);--ss-line:var(--border);--ss-control-line:var(--border-input);box-shadow:var(--shadow-2)}
-.suite-panel h2,.suite-panel h1{font-family:inherit;font-size:1rem!important}
+.suite-panel h2,.suite-panel h1{font-family:inherit}
+.suite-panel h1{font-size:1rem!important}
 .suite-panel label,.suite-panel p,.suite-panel summary,.suite-panel button{font-size:.875rem}
 .suite-panel small{font-size:.75rem}
-.suite-panel details{margin-top:1rem}
-.cleanup-settings{display:grid;gap:.75rem;margin-top:.75rem}
-.cleanup-settings>label,.protected-settings>label{display:grid;gap:.25rem;font-size:.8125rem}
-.cleanup-settings>.check-label{display:flex;font-weight:400}
-.cleanup-settings input[type=number],.cleanup-settings select,.protected-settings textarea{width:100%}
-.protected-settings{display:grid;gap:.75rem;margin-top:.75rem}
-.protected-settings textarea{min-height:5rem;resize:vertical}
-.cleanup-rule-settings{padding:.75rem 0;border-top:1px solid var(--border);display:grid;gap:.5rem}
-.cleanup-rule-settings h3{font-size:.875rem}
-.cleanup-rule-settings .check-label{font-weight:400}
-.suite-panel [data-section=data]{order:4}
-.suite-panel #suite-connections{order:3}
-.suite-panel #suite-section-reset{order:5}
-.suite-panel-body{display:flex;flex-direction:column}
-
 @media(max-width:1159px){
   .today{grid-template-columns:minmax(0,1fr)}
   .cango{margin-top:3rem}
@@ -378,3 +364,4 @@ h2.decision-line{font-size:1.5rem}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.btn:active,button:active{transform:none}}
 /* iPhone: Safari zooms the whole page into a text field under 16px and leaves it there. */
 @media (pointer:coarse){input:not([type=checkbox],[type=radio]),textarea,select{font-size:16px!important}}
+.list-more{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin:1rem 0}

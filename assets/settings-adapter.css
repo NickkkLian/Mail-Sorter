@@ -1,14 +1,31 @@
 .suite-panel,.suite-confirm{--ss-bg:var(--surface-raised);--ss-ink:var(--text);--ss-line:var(--border);--ss-control-line:var(--border-input)}
-.suite-panel input[type=checkbox]{display:inline-block;width:calc(24 * var(--suite-px, 1px));min-height:calc(24 * var(--suite-px, 1px));margin:calc(8 * var(--suite-px, 1px)) calc(12 * var(--suite-px, 1px)) calc(8 * var(--suite-px, 1px)) 0;vertical-align:middle}
-.suite-panel #suite-classifier-status:empty{display:none}
-.suite-panel #suite-dealt-settings{margin-top:calc(24 * var(--suite-px, 1px));padding-top:calc(16 * var(--suite-px, 1px));border-top:calc(1 * var(--suite-px, 1px)) solid var(--border)}
 #dealt-toolbar .dealt-history{display:flex;align-items:center;flex-wrap:wrap;gap:calc(12 * var(--suite-px, 1px));margin-top:calc(8 * var(--suite-px, 1px))}
 #dealt-toolbar p:empty{display:none}
 .mail .meta [data-dealt-id]{white-space:normal;text-align:start;min-height:calc(36 * var(--suite-px, 1px))}
-.suite-panel #suite-mail-review,.suite-panel #suite-mail-discard{display:block;margin-top:calc(12 * var(--suite-px, 1px))}
+/* Settings window: groups in order, the cleanup forms behind their rows, quiet links last. */
+.suite-panel.suite-panel .suite-panel-body{display:flex;flex-direction:column}
+.suite-panel.suite-panel .suite-panel-body>*{flex:none}
+.suite-panel.suite-panel .suite-panel-body [data-section=app]{order:0}
+.suite-panel.suite-panel .suite-panel-body [data-section=data]{order:3}
+.suite-panel.suite-panel .suite-panel-body #suite-connections{order:4}
+.suite-panel.suite-panel .suite-panel-body #suite-section-reset{order:5}
+.suite-panel.suite-panel .suite-panel-body #mail-links{order:6;display:flex;flex-wrap:wrap;gap:8px 24px;padding-top:8px}
+.suite-panel.suite-panel .suite-panel-body #mail-links>*{margin:0;padding:0;min-height:36px;display:inline-flex;align-items:center;border:0;background:none;font:inherit;font-size:.8125rem;text-decoration:underline;text-underline-offset:3px;opacity:.75}
+.suite-panel.suite-panel .suite-panel-body .row-state{margin-left:auto;font-size:.8125rem;opacity:.7}
+.suite-panel.suite-panel .suite-panel-body summary .row-state+*,.suite-panel.suite-panel .suite-panel-body #mail-rule-settings summary::after{margin-left:8px}
+.suite-panel.suite-panel .suite-panel-body #mail-rule-settings details{margin:0;border-top:1px solid var(--border)}
+.suite-panel.suite-panel .suite-panel-body .cleanup-settings,.suite-panel.suite-panel .suite-panel-body .protected-settings{display:block;margin:0 0 12px}
+.suite-panel.suite-panel .suite-panel-body .cleanup-settings label:not(:has(>input[type=checkbox])){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;min-height:52px;margin:0;padding:4px 0;border-top:1px solid var(--border);font-size:.9375rem}
+.suite-panel.suite-panel .suite-panel-body .cleanup-settings input[type=number]{width:96px}
+.suite-panel.suite-panel .suite-panel-body .cleanup-settings :is(select,input[type=number]){height:40px;min-height:40px;padding:0 10px}
+.suite-panel.suite-panel .suite-panel-body .cleanup-settings select{width:auto;max-width:240px}
+.suite-panel.suite-panel .suite-panel-body .cleanup-rule-settings{display:block;padding:12px 0 0;margin:0;border:0}
+.suite-panel.suite-panel .suite-panel-body .cleanup-rule-settings h3{margin:0 0 4px;font-size:.9375rem}
+.suite-panel.suite-panel .suite-panel-body .protected-settings label{display:block;margin:12px 0 0;font-size:.8125rem}
+.suite-panel.suite-panel .suite-panel-body .protected-settings textarea{display:block;width:100%;margin-top:4px;min-height:72px;font:inherit;font-size:max(1rem,16px);padding:8px 12px;color:inherit;background:var(--ss-bg);border:1px solid var(--ss-control-line);border-radius:8px}
+.suite-panel.suite-panel .suite-panel-body .mail-savebar{position:sticky;bottom:0;z-index:1;margin:0;padding:12px 0;background:var(--ss-bg);border-top:1px solid var(--border);box-shadow:0 26px 0 var(--ss-bg)}
 .topbar .brand{min-width:0}.topbar .brand img{width:calc(32 * var(--suite-px, 1px));height:calc(32 * var(--suite-px, 1px));object-fit:contain;flex:none}
 .topbar #nl-settings-button{margin-left:0}
 .topbar .suite-gear{width:auto;padding-inline:calc(12 * var(--suite-px, 1px))}
 @media(max-width:639px){.topbar{flex-wrap:wrap}.topbar .brand{flex:1 1 calc(100% - calc(60 * var(--suite-px, 1px)))}.topbar #nl-settings-button{position:absolute;right:var(--gutter,calc(16 * var(--suite-px, 1px)));top:calc(12 * var(--suite-px, 1px))}.topbar .brand span{display:none}}
 
-@media(min-width:1230px){html[data-suite-scale="fluid"] .suite-panel input[type=checkbox]{display:inline-block;width:calc(24 * var(--suite-px, 1px));min-height:calc(24 * var(--suite-px, 1px))}}

@@ -79,10 +79,10 @@ try{
   await page.getByRole('button',{name:'Put back',exact:true}).click();await page.waitForFunction(()=>/come back at the next sort/.test(document.querySelector('.latest-change').textContent));ok('Put back');
   await page.getByRole('button',{name:'Run next sort'}).click();await page.waitForFunction(()=>/put back/.test(document.querySelector('.latest-change').textContent));ok('demo: Run next sort');
 
-  await page.locator('[data-place=sorted]').click();assert.equal(await page.locator('#list .mail').count(),150);
-  await page.locator('#q').fill('invoice');await page.waitForFunction(()=>document.querySelectorAll('#list .mail').length<150);ok('All mail: search');
+  await page.locator('[data-place=sorted]').click();assert.equal(await page.locator('#list .mail').count(),30);
+  await page.locator('#q').fill('invoice');await page.waitForFunction(()=>/\d+ of 300 mails/.test(document.querySelector('#sorted-count').textContent));ok('All mail: search');
   await page.locator('#clear-filters').click();assert.equal(await page.locator('#q').inputValue(),'');ok('All mail: Clear filters');
-  await page.locator('#filter [data-filter=__action]').click();const needing=await page.locator('#list .mail').count();assert(needing>0&&needing<150);ok('All mail: folder list');
+  await page.locator('#filter [data-filter=__action]').click();const needing=await page.locator('#list .mail').count();assert(needing>0&&needing<=30);ok('All mail: folder list');
   await page.locator('#mailbox-filter').selectOption('secondary');assert(await page.locator('.mail .mailbox-dot.secondary').count()===await page.locator('#list .mail').count());ok('All mail: mailbox filter and mark');
   await page.locator('#mailbox-filter').selectOption('all');await page.locator('#mail-details-toggle').click();assert(await page.locator('.mail .entry-details').count()>0);ok('All mail: show mail details');
   await page.locator('[data-command=bulk]').click();await page.waitForFunction(()=>[...document.querySelectorAll('#list [data-command=done]')].every(node=>node.disabled));ok('All mail: mark the shown mail done');

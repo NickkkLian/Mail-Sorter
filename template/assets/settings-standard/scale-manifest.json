@@ -1,11 +1,11 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "sourceHashes": {
-    "scale.css": "1cad781d779dd4c99b6ecaadd068cd216aaf9a0aae62b0010d320cae2f7d435f",
-    "html-app/panel.css": "74d7f6b4ef63d627ae0402c7f67d856d1dc7b079fcacd96222ab80c9b0a56aca",
+    "scale.css": "761287db3c806c1cdb1f8a02b1968db0c3f8dfac6ced2a64b38fc8e427be4c3f",
+    "html-app/panel.css": "64fe859e244a1dda3b306be2146c7470676d58117632a585b743851878aa38be",
     "html-app/entry.css": "123fd64d23467edab0e73d0ef147c702701abe82b767cc2ca0900a7959eba87e"
   },
   "files": {
-    "scale.css": "474050facc2be28b14aca2bcd004132ecd7f7cd27999c493b0ea90b9ea5b26e2"
+    "scale.css": "be790ba24be679cd161c1b09c4d8f75395e22cfed66bac5488de5047cccb837f"
   }
 }

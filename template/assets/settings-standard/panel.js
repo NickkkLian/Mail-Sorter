@@ -17,8 +17,10 @@
   let staged=null, busy=false, stopModal=null,connectionInvalid=false,appearanceInvalid=false,showKey=false,showToken=false;
   const feedback={};let inputMode='keyboard';
   document.addEventListener('pointerdown',()=>{inputMode='pointer';if(dialog.open)dialog.dataset.openInput=inputMode;},true);
-  document.addEventListener('keydown',()=>{inputMode='keyboard';if(dialog.open)dialog.dataset.openInput=inputMode;},true);
+  document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!['Tab','Enter',' ','Escape'].includes(e.key)&&!e.key.startsWith('Arrow'))return;inputMode='keyboard';if(dialog.open)dialog.dataset.openInput=inputMode;},true);
   const dialog=document.createElement('dialog');dialog.className='suite-panel';dialog.id='suite-settings';dialog.setAttribute('aria-labelledby','suite-settings-title');document.body.append(dialog);
+  const size=n=>n<1024?n+' B':n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1)+' MB';
+  const readable=s=>String(s).replace(/([\d,]+) ?(bytes|字节)/g,(_,n)=>size(Number(n.replace(/,/g,''))));
   const portalURL=C.hosted?C.settingsManager || (window.__SETTINGS_TEST__===true&&C.writesAllowed(location.origin,true)?location.origin+'/?app='+encodeURIComponent(A.app)+'#keys-and-connections':''):'';
   const button=(id,en,zh)=>`<button type="button" id="${id}" ${id==='suite-export'&&A.canBackup&&!A.canBackup()||id==='suite-import-backup'&&A.canImport&&!A.canImport()?'disabled':''}>${tr(en,zh)}</button>`;
   const actions=html=>`<div class="suite-actions">${html}</div>`;
@@ -94,8 +96,16 @@
       window.SuiteHeaderEntry?.announce(kind==='language'?tr('Language: English','语言：中文'):tr('Theme: ','主题：')+(document.documentElement.dataset.settingsScheme==='dark'?tr('dark','深色'):tr('light','浅色'))+(kind==='theme'&&prefs.themeMode==='hub'?tr(' (same as the hub)','（与 Hub 一致）'):''));
     }catch(error){feedback.appearance=error.code||'storage';window.SuiteHeaderEntry?.announce(message(feedback.appearance));}
   }
+  // A form's Save appears only once something in it has changed.
+  function forms(){
+    const save=$('#suite-connection-save'),ai=$('#suite-ai-save'),cancel=$('#suite-ai-cancel'),remove=$('#suite-ai-remove');
+    if(save)save.hidden=!connectionDirty&&!connectionConflict;
+    if(ai)ai.hidden=!keyDirty&&!modelDirty;if(cancel)cancel.hidden=!keyDirty&&!modelDirty;if(remove)remove.hidden=!keySet;
+    for(const own of [save,ai]){const bar=own?.closest('.suite-actions');if(bar)bar.hidden=![...bar.children].some(child=>!child.hidden);}
+  }
   function syncAIDraft(){
     if(!cap||A.demo)return;
+    forms();
     $('#suite-ai-save').disabled=busy||keyInvalid||keyConflict||(!keyDirty&&!modelDirty);
     $('#suite-ai-remove').disabled=busy||keyInvalid||keyConflict||!keySet;
     $('#suite-ai-cancel').disabled=busy||(!keyDirty&&!modelDirty);
@@ -123,10 +133,10 @@
     const scroll=$('.suite-panel-body')?.scrollTop||0, focused=dialog.contains(document.activeElement)?document.activeElement:null, focusId=focused?.id, selection=[focused?.selectionStart,focused?.selectionEnd];
     const connectionDiagnostic=JSON.stringify({app:A.app,section:'connection',problem:feedback.connection||'invalid',storageSlot:A.connectionSlot,storedValues:'excluded'},null,2);
     const sourceLabel=keyInvalid?['Needs repair','需要修复']:labels[source]||labels.unknown;
-    const markup=`<div class="suite-panel-header"><h1 id="suite-settings-title" tabindex="-1">${tr('Settings','设置')}</h1>${button('suite-close','Close','关闭')}</div><div class="suite-panel-body">
+    const markup=`<div class="suite-panel-header"><h1 id="suite-settings-title" tabindex="-1">${tr('Settings','设置')}</h1><button type="button" id="suite-close" aria-label="${tr('Close','关闭')}" title="${tr('Close','关闭')}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="suite-sr">${tr('Close','关闭')}</span></button></div><div class="suite-panel-body">
       <section id="suite-section-app" data-section="app"><h2>${tr(A.appSection?.en||'App-specific',A.appSection?.zh||'应用专属')}</h2><div id="suite-app-controls"></div></section>
       <section id="suite-section-data" data-section="data"><h2>${tr('Backup','备份')}</h2><details id="suite-backup-help"><summary>${tr('What’s included','备份范围')}</summary><p>${esc(tr(A.backupHelp.en,A.backupHelp.zh))}</p><p>${A.dataMode==='repository'||A.demo?'':tr('Keys and connection details are left out. A backup can hold up to 2,000 files and 100 MB.','不包含密钥与连接信息。备份最多可包含 2,000 个文件、100 MB。')}</p></details>${actions((A.dataMode==='repository'||A.demo?'':button('suite-export','Export backup','导出备份')+button('suite-import-backup','Restore from file','从文件恢复')))}<input id="suite-import-file" type="file" accept="application/json,.json" hidden>
-      ${staged?`<p id="suite-import-preview">${esc(staged.describe?.()||staged.summary)}</p><details><summary>${tr('Reviewed files','已检查的文件')}</summary><ul>${staged.files.map(file=>`<li>${esc(file.path)} · ${staged.mode==='browser'?tr('browser replacement','替换浏览器副本'):file.expectedSha?tr('replace','替换'):tr('create','新建')} · ${file.bytes} ${tr('bytes','字节')}</li>`).join('')}</ul></details>${actions(button('suite-restore','Restore reviewed backup','恢复已检查的备份')+button('suite-import-cancel','Cancel preview','取消导入'))}`:''}${status('data')}<div id="suite-data-extra"></div></section><section id="suite-connections"><h2>${tr('Connections','连接')}</h2><details id="suite-connection-details"><summary id="suite-connection-toggle">GitHub · ${esc(A.connection()?.owner||'—')}/${esc(A.connection()?.repo||'—')} · ${tr(C.complete(A.connection())?'configured':'missing',C.complete(A.connection())?'已配置':'未配置')}</summary>
+      ${staged?`<p id="suite-import-preview">${esc(readable(staged.describe?.()||staged.summary))}</p><details><summary>${tr('Reviewed files','已检查的文件')}</summary><ul>${staged.files.map(file=>`<li>${esc(file.path)} · ${staged.mode==='browser'?tr('browser replacement','替换浏览器副本'):file.expectedSha?tr('replace','替换'):tr('create','新建')} · ${size(file.bytes)}</li>`).join('')}</ul></details>${actions(button('suite-restore','Restore reviewed backup','恢复已检查的备份')+button('suite-import-cancel','Cancel preview','取消导入'))}`:''}${status('data')}<div id="suite-data-extra"></div></section><section id="suite-connections"${A.localOnly&&!(cap&&!A.demo)?' hidden':''}><h2>${tr('Connections','连接')}</h2><details id="suite-connection-details"${A.localOnly?' hidden':''}><summary id="suite-connection-toggle">GitHub · ${esc(A.connection()?.owner||'—')}/${esc(A.connection()?.repo||'—')} · ${tr(C.complete(A.connection())?'configured':'missing',C.complete(A.connection())?'已配置':'未配置')}</summary>
       ${A.connectionReadOnly?`<section id="suite-section-connection" data-section="connection"><h2>${tr('Connection','连接')}</h2><p>${tr('Read-only shared connection. Manage its account, repository, branch and token in the portal.','只读共享连接；请在门户管理账号、仓库、分支与令牌。')}</p><p id="suite-connection-summary"></p><p>${esc(tr(A.locationHelp?.en||'Choose where this app keeps its files.',A.locationHelp?.zh||'选择此应用保存文件的位置。'))}</p>${portalURL?`<a href="${esc(portalURL)}">${tr('Manage in portal','在门户管理')}</a>`:''}${status('connection')}</section>`:A.localOnly?`<section id="suite-section-connection" data-section="connection"><h2>${tr("Connection","连接")}</h2><p>${tr("This app stores data on this device. No GitHub connection is used.","此应用在本机保存数据，不使用 GitHub 连接。")}</p></section>`:`<section id="suite-section-connection" data-section="connection"><h2>${tr('Connection','连接')}</h2><p>${tr('Saved in this browser; sent to GitHub when this app connects.','保存在此浏览器；本应用连接时发送给 GitHub。')}</p>
       <p id="suite-connection-summary"></p>${portalURL?`<a href="${esc(portalURL)}">${tr('Manage in portal','在门户管理')}</a>`:''}
       ${C.hosted?`<label for="suite-connection-mode">${tr('Connection source','连接来源')}</label><select id="suite-connection-mode"><option value="shared" ${C.writesAllowed(location.origin,window.__SETTINGS_TEST__===true)?'':'disabled'}>${tr('Shared connection','共享连接')}</option><option value="override">${tr('Use a different connection for this app','为此应用使用其他连接')}</option></select>`:'<input id="suite-connection-mode" type="hidden" value="override">'}
@@ -151,8 +161,8 @@ ${cap&&!A.demo?'</details>':''}</section>
     for(const [id,target]of [['#suite-show-key','#suite-ai-key'],['#suite-show-token','#suite-conn-token']])on(id,()=>{const input=$(target),show=input.type==='password';if(target==='#suite-ai-key')showKey=show;else showToken=show;input.type=show?'text':'password';$(id).textContent=show?tr('Hide','隐藏'):tr('Show','显示');});
     if(!A.localOnly&&!A.connectionReadOnly){
     $('#suite-connection-mode').value=connectionChoice||'override';$('#suite-connection-mode').onchange=e=>{connectionChoice=e.target.value;connectionDirty=true;render();};
-    for(const f of ['owner','repo','token'])$('#suite-conn-'+f).oninput=e=>{connectionDraft[f]=e.target.value;connectionDirty=true;};
-    for(const f of routeFields)$('#suite-route-'+f.key).oninput=e=>{connectionDraft[f.key]=e.target.value;connectionDirty=true;};
+    for(const f of ['owner','repo','token'])$('#suite-conn-'+f).oninput=e=>{connectionDraft[f]=e.target.value;connectionDirty=true;forms();};
+    for(const f of routeFields)$('#suite-route-'+f.key).oninput=e=>{connectionDraft[f.key]=e.target.value;connectionDirty=true;forms();};
     A.connectionControls?.($('#suite-connection-extra'),{draft:()=>connectionChoice==='shared'?R.resolve(A.app,C.object(C.rawRead(connectionStore,A.connectionSlot))).config:{...connectionBase.local,...connectionDraft,token:connectionDraft.token.trim()||connectionBase.local.token||''}});if(cap&&!A.demo)A.aiControls?.($('#suite-ai-extra'));
     on('#suite-connection-save',()=>action('connection',saveConnection));on('#suite-connect',()=>action('connection',async()=>{ensureSafe('connection');A.adopt(R.resolve(A.app,C.object(C.rawRead(connectionStore,A.connectionSlot))).config);readConnection();await R.track(()=>A.reload());}));on('#suite-connection-remove',()=>action('connection',removeConnection));onIf('#suite-connection-review',()=>{readConnection(true);render();});
     try{const effective=A.demo?{mode:'override',config:{}}:R.resolve(A.app,C.object(C.rawRead(connectionStore,A.connectionSlot)));$('#suite-connection-summary').textContent=(effective.mode==='shared'?tr('Shared connection','共享连接'):C.hosted?tr('App connection override','此应用的独立连接'):tr('App connection','应用连接'))+' · '+(effective.config.owner&&effective.config.repo?effective.config.owner+'/'+effective.config.repo:tr('Missing','未设置'));}catch(e){feedback.connection=e.code||'invalid';$('#suite-connection-status').textContent=message(feedback.connection);}
@@ -162,7 +172,7 @@ ${cap&&!A.demo?'</details>':''}</section>
     on('#suite-import-backup',()=>$('#suite-import-file').click());$('#suite-import-file').onchange=e=>action('data',async()=>{const file=e.target.files[0];e.target.value='';if(!file)return false;if(file.size>150*1024*1024)throw new C.SettingsError('invalid');staged=await A.stage(JSON.parse(await file.text()));feedback.data='reviewed';});
     onIf('#suite-import-cancel',()=>{staged=null;render();});onIf('#suite-restore',()=>action('data',async()=>{ensureSafe('restore');const prompt=A.restorePrompt?.(staged)||{en:'Replace the reviewed private data files in the connected repository? No file is written if you cancel. Multi-file writes can stop partway; completed files will be listed.',zh:'替换连接仓库中已检查的私有数据文件？取消则不会写入。多文件写入可能中途停止；会列出已完成的文件。'};if(!await ask(prompt.en,prompt.zh,'Restore','恢复'))return false;ensureSafe('restore');R.beginRestore();try{await R.track(()=>A.restore(staged),true);staged=null;}finally{R.endRestore();}}));
     on('#suite-reset',()=>action('data',async()=>{if(!await ask(`${A.resetLabel.en}? Your theme, language, keys, connections and data stay as they are.`,`${A.resetLabel.zh}？主题、语言、密钥、连接和数据均保留。`,'Reset','重置'))return false;A.resetPreferences();readPreferences();setPreview();}));
-    A.dataControls?.($('#suite-data-extra'),window.SuiteSettings);A.appControls($('#suite-app-controls'),window.SuiteSettings);
+    A.dataControls?.($('#suite-data-extra'),window.SuiteSettings);A.appControls($('#suite-app-controls'),window.SuiteSettings);rows($('#suite-app-controls'));forms();$('#suite-section-app').hidden=!$('#suite-app-controls').querySelector('button,a[href],input,select,textarea,summary');
     $('.suite-panel-body').scrollTop=scroll;
     if(focusId){const next=$('#'+focusId);next?.focus({preventScroll:true});if(next&&typeof selection[0]==='number'&&next.setSelectionRange)try{next.setSelectionRange(...selection);}catch{}}
     if(busy)dialog.querySelectorAll('input,select').forEach(el=>el.disabled=true);
@@ -172,6 +182,14 @@ ${cap&&!A.demo?'</details>':''}</section>
     if(appearanceInvalid){const resetButton=$('#suite-reset');if(resetButton)resetButton.disabled=true;const note=document.createElement('p');note.setAttribute('role','alert');note.textContent=message(feedback.appearance||'invalid');$('#suite-section-reset').append(note);}
     if(keyInvalid&&$('#ai'))$('#ai').querySelectorAll('input,select,button').forEach(el=>{if(el.id!=='suite-ai-cancel')el.disabled=true;});
     for(const [id,invalid,slots]of [['connection',connectionInvalid,[A.connectionSlot,C.CONNECTION]],['ai',keyInvalid,[cap?.storage]]])if(invalid){const details=document.createElement('details'),summary=document.createElement('summary'),code=document.createElement('code');summary.textContent=tr('Diagnostic (no credentials)','诊断（不含凭据）');code.textContent=JSON.stringify({app:A.app,slots,problem:'invalid-or-blocked',overwritten:false});details.append(summary,code);$('#'+id).append(details);}
+  }
+  // An app's own "label, then a switch or a list" becomes one row, without a change in the app.
+  function rows(root){
+    for(const label of root.querySelectorAll('label')){
+      const control=label.nextElementSibling;
+      if(label.parentElement.classList.contains('suite-row')||!control?.matches('select,input[type=checkbox]'))continue;
+      const row=document.createElement('div');row.className='suite-row';label.before(row);row.append(label,control);
+    }
   }
   function onIf(id,fn){const el=$(id);if(el)el.onclick=fn;}
   function ensureSafe(purpose='data'){if(A.demo)throw new C.SettingsError('origin');if(R.pending)throw new C.SettingsError('pending');if(A.unsaved()){const candidate=purpose==='connection'?(connectionChoice==='shared'?C.connectionRead(localStorage).tuple:{...connectionBase?.local,...connectionDraft}):null;if(!(purpose==='connection'&&A.canConnectDrafts?.(candidate))&&!(purpose==='restore'&&A.canRestoreDrafts?.(staged)))throw new C.SettingsError('pending');}}

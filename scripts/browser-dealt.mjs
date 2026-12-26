@@ -40,8 +40,8 @@ try{
   assert.equal(await page.locator('#suite-second-mailbox').isChecked(),true);
   const setting=page.locator('#suite-dealt-read');await setting.scrollIntoViewIfNeeded();assert(await setting.isChecked());
   await page.screenshot({path:evidence+'/settings-'+language+'-'+theme+'-'+width+'.png'});
-  await page.waitForFunction(()=>HubSettingsRuntime.pending===0);await setting.uncheck();await page.locator('#suite-dealt-save').click();
-  await page.waitForFunction(()=>settingsAdapter.settingsDirty()===false);
+  await page.waitForFunction(()=>HubSettingsRuntime.pending===0);await setting.click();
+  await page.waitForFunction(()=>HeadersortBoard.getConfig().mark_dealt_read===false&&!settingsAdapter.unsaved());
   assert.equal(await page.evaluate(()=>HeadersortBoard.getConfig().mark_dealt_read),false);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);
   console.log('PASS '+language+' '+theme+' '+width+': Done, filtered bulk, Undo, Settings, no overflow/errors');await page.close();
@@ -76,17 +76,20 @@ try{
 
  await page.locator('#nl-settings-button').click();await page.locator('#suite-dealt-read').scrollIntoViewIfNeeded();await page.waitForFunction(()=>HubSettingsRuntime.pending===0);
  assert.equal(await page.locator('#suite-second-mailbox').isChecked(),false);
- await page.locator('#suite-second-mailbox').check();await page.locator('#suite-second-save').click();await page.waitForFunction(()=>!settingsAdapter.settingsDirty());
+ // A switch saves at once: one click, one write, no button to press.
+ const idle=()=>page.waitForFunction(()=>!document.querySelector('#suite-settings input[data-saving]')&&!settingsAdapter.unsaved());
+ assert.equal(await page.locator('#suite-app-controls button:visible').count(),0,'no Save button without a change');
+ await page.locator('#suite-second-mailbox').click();await idle();
  assert.equal(files.get('mail/config.json').data.second_mailbox_enabled,true);assert.equal(files.get('mail/config.json').data.mark_dealt_read,true);
- await page.locator('#suite-dealt-read').uncheck();await page.locator('#suite-dealt-save').click();await page.waitForFunction(()=>!settingsAdapter.settingsDirty());
+ assert.equal(await page.locator('#suite-second-settings .row-status').innerText(),'Saved');
+ await page.locator('#suite-dealt-read').click();await idle();
  assert.equal(files.get('mail/config.json').data.mark_dealt_read,false);assert.equal(files.get('mail/config.json').data.enabled,true);
- failConfig=true;await page.locator('#suite-second-mailbox').uncheck();await page.locator('#suite-second-save').click();
- await page.locator('#suite-second-settings').getByText('Save not confirmed; reload and review.',{exact:true}).waitFor();
- assert.equal(files.get('mail/config.json').data.second_mailbox_enabled,true);assert.equal(await page.evaluate(()=>HeadersortBoard.getConfig().second_mailbox_enabled),true);assert.equal(await page.locator('#suite-second-mailbox').isChecked(),false);
- await page.evaluate(()=>settingsAdapter.discardSettings());assert(await page.locator('#suite-second-mailbox').isChecked());
- // A write conflict must retain the input draft, restore the displayed saved config, and report failure.
- failConfig=true;await page.locator('#suite-dealt-read').check();await page.locator('#suite-dealt-save').click();
- await page.locator('#suite-dealt-settings').getByText('Save not confirmed; reload and review.',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>HeadersortBoard.getConfig().mark_dealt_read),false);assert(await page.locator('#suite-dealt-read').isChecked());
+ // A failed save puts the switch back and says so in its row.
+ const refused='Not saved, switched back. Reload and try again.';
+ failConfig=true;await page.locator('#suite-second-mailbox').click();await page.locator('#suite-second-settings').getByText(refused,{exact:true}).waitFor();await idle();
+ assert.equal(files.get('mail/config.json').data.second_mailbox_enabled,true);assert.equal(await page.evaluate(()=>HeadersortBoard.getConfig().second_mailbox_enabled),true);assert.equal(await page.locator('#suite-second-mailbox').isChecked(),true);
+ await page.locator('#suite-dealt-read').click();await page.locator('#suite-dealt-settings').getByText(refused,{exact:true}).waitFor();await idle();
+ assert.equal(await page.evaluate(()=>HeadersortBoard.getConfig().mark_dealt_read),false);assert.equal(await page.locator('#suite-dealt-read').isChecked(),false);
  assert(writes.every(x=>['mail/dealt-queue.json','mail/cleanup-undo.json','mail/config.json'].includes(x.key)));
- console.log('PASS synthetic connected bridge: duplicate-ID mailbox filter/badges/URL reload, scoped bulk, second mailbox setting, filtered bulk IDs, queued Undo, Settings save preserves unrelated fields, 409 retains draft and saved state');await page.close();
+ console.log('PASS synthetic connected bridge: duplicate-ID mailbox filter/badges/URL reload, scoped bulk, second mailbox setting, filtered bulk IDs, queued Undo, switches save at once and keep unrelated fields, 409 puts the switch back');await page.close();
 }finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
