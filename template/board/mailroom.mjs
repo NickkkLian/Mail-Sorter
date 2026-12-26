@@ -168,7 +168,7 @@ function drawShelves(){
     if(!width||!items.length){el.innerHTML='';continue;}
     const groups=groupSenders(items),rank=new Map(groups.map((group,i)=>[group.items[0]&&senderKey(group.items[0]),i]));
     let strips=[...items].sort((a,b)=>rank.get(senderKey(a))-rank.get(senderKey(b)));
-    const wide=width>700,rows=strips.length<60||wide?1:2,unit=Math.min(wide?12:6,Math.max(2,Math.floor(width*rows/strips.length))),per=Math.floor(width/unit),limit=per*3;
+    const wide=width>700,rows=wide||strips.length*4<=width?1:2,unit=Math.min(wide?12:6,Math.max(2,Math.floor(width*rows/strips.length))),per=Math.floor(width/unit),limit=per*3;
     if(strips.length>limit)strips=Array.from({length:limit},(_,i)=>strips[Math.floor(i*strips.length/limit)]);
     const lines=Math.ceil(strips.length/per),h=wide?56:36,height=lines*h+(lines-1)*8,bar=Math.max(1,unit-(unit>=5?2:1));
     el.innerHTML=`<svg width="${width}" height="${height}" shape-rendering="crispEdges" aria-hidden="true">${strips.map((item,i)=>`<rect class="t${Math.min(4,rank.get(senderKey(item))+1)}${el.dataset.shelf==='sheet'&&!review.selected.has(mailKey(item))?' stay':''}" x="${i%per*unit}" y="${Math.floor(i/per)*(h+8)}" width="${bar}" height="${h}"/>`).join('')}</svg>`;
@@ -195,7 +195,7 @@ function tray(){
     const n=live.length,all=n===items.length,mailbox='all';
     const label=all?count(n,'Move it out',`Move all ${n} out`,'全部移出'):count(n,'Move 1 out',`Move ${n} out`,`移出这 ${n} 封`);
     const leave=config().enabled===false?esc(t('Sorting is off. Turn it on before anything can leave.','整理已关闭，打开后才能移出。')):
-      (at?t(`Leaves the inbox at <b>${esc(at)}</b>${at.endsWith('.')?'':'.'}`,`<b>${esc(at)}</b> 移出收件箱。`):esc(t('Leaves the inbox at the next sort.','下次整理时移出收件箱。')))+' '+esc(kept(live));
+      (at?t(`Leaves the inbox at <b>${esc(at)}</b>${at.endsWith('.')?'':'.'}`,`<b>${esc(at)}</b> 移出收件箱。`):esc(t('Leaves the inbox at the next sort.','下次整理时移出收件箱。')))+t(' ','')+esc(kept(live));
     body=`<h2>${esc(count(n,'1 can go',`${n} can go`,`${n} 封可以清走`))}</h2><p class="sub">${esc(kindsLine(live))}</p>${picture('live',live)}
       <div class="go"><button type="button" class="btn primary big" data-command="approve-mailbox" data-mailbox="${mailbox}" data-focus="approve" ${noWrite()?'disabled':''}>${esc(label)}</button>${choose}</div>${note(config().enabled===false?warn:clock,leave)}`;
   }else{
