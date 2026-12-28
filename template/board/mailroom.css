@@ -64,7 +64,7 @@ h1+.sub,h2+.sub{margin-top:.25rem}
 .btn:disabled,.suite-panel button:disabled{opacity:1;color:var(--muted);background:var(--surface-2);border-color:var(--border)}
 .btn-icon{width:2.25rem;min-height:2.25rem;padding:0;border:0;color:var(--muted)}
 .actions,.go{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
-select,input[type=search],input[type=number],textarea{background:var(--surface);border:1px solid var(--border-input);border-radius:var(--r);min-height:2.5rem;padding:.375rem .75rem}
+select,input[type=search],input[inputmode=numeric],textarea{background:var(--surface);border:1px solid var(--border-input);border-radius:var(--r);min-height:2.5rem;padding:.375rem .75rem}
 input[type=checkbox]{width:1.25rem;height:1.25rem;margin:0;cursor:pointer;flex:none}
 
 /* header */

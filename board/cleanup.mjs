@@ -3,6 +3,7 @@ import {mailKey} from '../mail/scripts/mailbox-key.mjs';
 import {ReviewController,RULE_NAMES,undoStatus} from './review.mjs';
 import {settings} from '../mail/scripts/settings.mjs';
 import {demoBridge} from './demo.mjs';
+import {wholeNumber} from './typed-number.mjs';
 
 export function mountReview(bridge,document){
   const host=document.getElementById('cleanup-panel');if(!host)return;
@@ -57,13 +58,13 @@ export function mountReview(bridge,document){
     const details=el('details'),summary=el('summary','Cleanup settings and protected list');details.append(summary);configForm=structuredClone(c);configBaseline=structuredClone(c);const grid=el('div',null,{class:'review-settings'});
     grid.append(checkbox('Read bodies for sorting and cleanup',c.read_bodies,on=>{configForm.read_bodies=on;}).label);
     grid.append(checkbox('Only scan the Primary tab',c.primary_only,on=>{configForm.primary_only=on;}).label);
-    const cadence=el('label','Hours between review lists'),hours=el('input',null,{type:'number',min:1,max:720,value:c.frequency_hours});hours.addEventListener('change',()=>{configForm.frequency_hours=Number(hours.value);});cadence.append(hours);grid.append(cadence);
+    const cadence=el('label','Hours between review lists'),unclear=t('Not saved: not a clear number. Write it like 30','读不准这个数，没有保存。请写成 30 这样。'),hours=wholeNumber(el('input'),c.frequency_hours,unclear,value=>{configForm.frequency_hours=value;});cadence.append(hours);grid.append(cadence);
     const approvalLabel=el('label','Approval'),approvalMode=select([['every_run','Approve every run'],['eligible_rules','Allow opted-in rules after clean history']],c.approval_mode);approvalMode.addEventListener('change',()=>{configForm.approval_mode=approvalMode.value;});approvalLabel.append(approvalMode);grid.append(approvalLabel);details.append(grid);details.append(el('p','Sorting labels are added on every run without approval; only cleanups wait for approval.'));
     details.append(el('p','Body reading sends a short redacted excerpt to your configured model for undecided mail. Quoted history is removed; bodies are never stored. Automatic cleanup requires explicit rule opt-in and at least 28 clean reviewed days.'));
     for(const[id,name]of Object.entries(RULE_NAMES)){
       const row=el('div',null,{class:'rule-options'});row.append(checkbox(ruleName(id,language()),c.rules[id].enabled,on=>{configForm.rules[id].enabled=on;}).label);
       const actionLabel=el('label','Destination'),action=select([['archive','Archive'],['trash','Trash (30 days)']],c.rules[id].action);action.addEventListener('change',()=>{configForm.rules[id].action=action.value;});actionLabel.append(action);row.append(actionLabel,checkbox(t('Allow automatic cleanup after '+c.rules[id].clean_days+' review days without rejections','连续 '+c.rules[id].clean_days+' 个确认日无否决后允许自动清理'),c.rules[id].auto,on=>{configForm.rules[id].auto=on;}).label);details.append(row);
-      const daysLabel=el('label',ruleName(id,language())+t(' review days without rejections (at least 28)','：无否决的确认天数（至少 28 天）')),days=el('input',null,{type:'number',min:28,max:365,value:c.rules[id].clean_days});days.addEventListener('change',()=>{configForm.rules[id].clean_days=Number(days.value);});daysLabel.append(days);details.append(daysLabel);
+      const daysLabel=el('label',ruleName(id,language())+t(' review days without rejections (at least 28)','：无否决的确认天数（至少 28 天）')),days=wholeNumber(el('input'),c.rules[id].clean_days,unclear,value=>{configForm.rules[id].clean_days=value;});daysLabel.append(days);details.append(daysLabel);
     }
     details.append(el('p','Trash is deleted by Gmail after 30 days. Archive keeps mail in All Mail. Existing labels remain.'));
     for(const [key,title]of [['senders','Protected senders'],['domains','Protected domains'],['labels','Additional keep labels']]){const label=el('label',tr(title)+t(' (one per line)','（每行一个）')),area=el('textarea',null,{'aria-label':title});area.value=c.protected[key].join('\n');area.addEventListener('change',()=>{configForm.protected[key]=area.value.split(/\n/).map(x=>x.trim()).filter(Boolean);});label.append(area);details.append(label);}
