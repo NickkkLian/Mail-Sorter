@@ -1,5 +1,6 @@
 import {settings,RULE_IDS} from '../mail/scripts/settings.mjs';
 import {ruleName} from './cleanup-copy.mjs';
+import {wholeNumber} from './typed-number.mjs';
 
 export function installMailSettings(bridge){
   // lost: what each field held before a Save that failed, so that Cancel can take that change out of the kept copy too.
@@ -35,11 +36,7 @@ export function installMailSettings(bridge){
       const row=el('label'),input=el('input');input.type='checkbox';input.setAttribute('role','switch');input.checked=value;input.disabled=!bridge.getConfig();
       input.addEventListener('change',()=>{change(input.checked);dirty();});row.className='check-label';row.append(input,document.createTextNode(label));parent.append(row);return input;
     };
-    const number=(parent,label,value,min,max,change)=>{
-      const input=el('input');input.type='number';input.min=min;input.max=max;input.value=value;
-      const update=()=>{change(Number(input.value));dirty();};
-      input.addEventListener('input',update);input.addEventListener('change',update);return field(parent,label,input);
-    };
+    const number=(parent,label,value,change)=>field(parent,label,wholeNumber(el('input'),value,t('Not saved: not a clear number. Write it like 30','读不准这个数，没有保存。请写成 30 这样。'),got=>{change(got);dirty();}));
     const select=(parent,label,value,options,change)=>{
       const input=el('select');for(const [key,name]of options){const option=el('option',name);option.value=key;input.append(option);}input.value=value;
       input.addEventListener('change',()=>{change(input.value);dirty();});return field(parent,label,input);
@@ -47,14 +44,14 @@ export function installMailSettings(bridge){
     checkbox(form,t('Read bodies when a subject is not enough','主题不足以判断时读取正文'),draft.read_bodies,value=>draft.read_bodies=value);
     form.append(el('p',t('A short excerpt with personal details removed goes to your model. It is not stored.','少量去掉个人信息的正文会交给你配置的模型，不会存储。')));
     checkbox(form,t('Only scan the Primary tab','只整理「主要」标签页'),draft.primary_only,value=>draft.primary_only=value);
-    number(form,t('Hours between cleanup lists','清单间隔（小时）'),draft.frequency_hours,1,720,value=>draft.frequency_hours=value);
+    number(form,t('Hours between cleanup lists','清单间隔（小时）'),draft.frequency_hours,value=>draft.frequency_hours=value);
     select(form,t('When cleanup may happen','何时允许清理'),draft.approval_mode,[['every_run',t('Ask me every time','每次都先让我确认')],['eligible_rules',t('Rules I chose may clean alone','我开启的规则可自动清')]],value=>draft.approval_mode=value);
     for(const id of RULE_IDS){
       const row=el('div');row.className='cleanup-rule-settings';row.append(el('h3',ruleName(id,language())));
       checkbox(row,t('Include in cleanup lists','纳入清理清单'),draft.rules[id].enabled,value=>draft.rules[id].enabled=value);
       select(row,t('Where mail goes','邮件去向'),draft.rules[id].action,[['archive',t('Archive (kept)','归档（保留）')],['trash',t('Trash (gone in 30 days)','垃圾箱（30 天后删除）')]],value=>draft.rules[id].action=value);
       checkbox(row,t('Then clean without asking','之后不用问直接清'),draft.rules[id].auto,value=>draft.rules[id].auto=value);
-      number(row,t('Days without a “no” first (28 or more)','先要多少天没否决过（至少 28）'),draft.rules[id].clean_days,28,365,value=>draft.rules[id].clean_days=value);
+      number(row,t('Days without a “no” first (28 or more)','先要多少天没否决过（至少 28）'),draft.rules[id].clean_days,value=>draft.rules[id].clean_days=value);
       form.append(row);
     }
     const protectedSection=row('settings-protected',t('Protected senders','受保护的发件人'),String(kept));
@@ -68,6 +65,7 @@ export function installMailSettings(bridge){
     const save=el('button',t('Save','保存'));save.type='button';save.id='mail-cleanup-save';save.className='btn primary';
     const cancel=el('button',t('Cancel','取消'));cancel.type='button';cancel.id='suite-mail-discard';cancel.className='btn';
     save.onclick=async()=>{
+      const unclear=host.querySelector('[aria-invalid=true]');if(unclear){unclear.focus();return;}   // the word stands under that box
       // The fields are locked while the save runs: what was typed then would be drawn over by the saved values.
       save.disabled=true;cancel.disabled=true;saving=true;lock(host,true);
       const before=bridge.getConfig(),mine=draft;let changed=[];

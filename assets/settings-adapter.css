@@ -16,14 +16,15 @@
 .suite-panel.suite-panel .suite-panel-body #mail-rule-settings details{margin:0;border-top:1px solid var(--border)}
 .suite-panel.suite-panel .suite-panel-body .cleanup-settings,.suite-panel.suite-panel .suite-panel-body .protected-settings{display:block;margin:0 0 12px}
 .suite-panel.suite-panel .suite-panel-body .cleanup-settings label:not(:has(>input[type=checkbox])){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;min-height:52px;margin:0;padding:4px 0;border-top:1px solid var(--border);font-size:.9375rem}
-.suite-panel.suite-panel .suite-panel-body .cleanup-settings input[type=number]{width:96px}
-.suite-panel.suite-panel .suite-panel-body .cleanup-settings :is(select,input[type=number]){height:40px;min-height:40px;padding:0 10px}
+.suite-panel.suite-panel .suite-panel-body .cleanup-settings input[inputmode=numeric]{width:96px}
+.suite-panel.suite-panel .suite-panel-body .cleanup-settings :is(select,input[inputmode=numeric]){height:40px;min-height:40px;padding:0 10px}
+.suite-panel.suite-panel .suite-panel-body .cleanup-settings .number-note{display:block;margin:0 0 12px;font-size:.8125rem;line-height:1.5;color:var(--danger)}
 .suite-panel.suite-panel .suite-panel-body .cleanup-settings select{width:auto;max-width:240px}
 .suite-panel.suite-panel .suite-panel-body .cleanup-rule-settings{display:block;padding:12px 0 0;margin:0;border:0}
 .suite-panel.suite-panel .suite-panel-body .cleanup-rule-settings h3{margin:0 0 4px;font-size:.9375rem}
 .suite-panel.suite-panel .suite-panel-body .protected-settings label{display:block;margin:12px 0 0;font-size:.8125rem}
 .suite-panel.suite-panel .suite-panel-body .protected-settings textarea{display:block;width:100%;margin-top:4px;min-height:72px;font:inherit;font-size:max(1rem,16px);padding:8px 12px;color:inherit;background:var(--ss-bg);border:1px solid var(--ss-control-line);border-radius:8px}
-.suite-panel.suite-panel .suite-panel-body :is(select,input[type=number]){font-size:.875rem}
+.suite-panel.suite-panel .suite-panel-body :is(select,input[inputmode=numeric]){font-size:.875rem}
 .suite-panel.suite-panel .suite-panel-body .protected-settings label:first-of-type textarea{min-height:176px}
 @media(max-width:639px){.suite-panel.suite-panel .suite-panel-body .cleanup-settings label:has(>select):not(:has(>input[type=checkbox])){grid-template-columns:minmax(0,1fr);gap:4px;padding-block:8px}.suite-panel.suite-panel .suite-panel-body .cleanup-settings label:has(>select) select{width:100%;max-width:none}}
 .suite-panel.suite-panel .suite-panel-body .mail-savebar{position:sticky;bottom:0;z-index:1;margin:0;padding:12px 0;background:var(--ss-bg);border-top:1px solid var(--border);box-shadow:0 26px 0 var(--ss-bg)}
