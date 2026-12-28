@@ -2,7 +2,7 @@
 <html lang="en" data-suite-scale="fluid">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3zLLbLXBlNx34slDVnv9zr94g8i+6uj1q9Pt67qLNQo=' 'sha256-9Q4lbDxmkKa0OiSEdhM3shTqoTB8RwPSia5TbLdwrmM=' 'sha256-/46Bqio80s2CmyDlRf/EpQl8JTXxfme0gW3U/eVA6y4=' 'sha256-nvAIhj2u5xkp0BQldqnpSxdr28UNmD469o0QqEb8W4g='; connect-src https://api.github.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3zLLbLXBlNx34slDVnv9zr94g8i+6uj1q9Pt67qLNQo=' 'sha256-9Q4lbDxmkKa0OiSEdhM3shTqoTB8RwPSia5TbLdwrmM=' 'sha256-/46Bqio80s2CmyDlRf/EpQl8JTXxfme0gW3U/eVA6y4=' 'sha256-GqDQG5xKXTl0mnQBT4Dtja7iFCcTcw1cmWvFpZMhHlw='; connect-src https://api.github.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <script>/*zoom-unit*/(function(){try{if(!window.matchMedia||!matchMedia("(hover: hover) and (pointer: fine)").matches)return;var r=document.documentElement;function s(){if(outerWidth>0)r.style.setProperty("--win-w",outerWidth+"px")}s();["resize","load","pageshow"].forEach(function(e){addEventListener(e,s)})}catch(e){}})();</script>
 <script src="assets/settings-standard/core.js"></script>
 <script>/* appearance boot — runs before any stylesheet so the stored palette and light/dark apply on the first paint */(function(){try{var d=document.documentElement,L=window.localStorage,t=L.getItem(HubSettingsContract.preferenceKey("nl-theme")),s=L.getItem(HubSettingsContract.preferenceKey("nl-scheme"));if(s===null){var o=L.getItem(HubSettingsContract.preferenceKey("theme"))||L.getItem(HubSettingsContract.preferenceKey("qm-theme"));if(o==='dark'||o==='light')s=o;}if(t==='paper'||t==='ink')d.setAttribute('data-theme',t);if(s==='dark'||s==='light')d.setAttribute('data-scheme',s);}catch(e){}})();</script>
@@ -318,7 +318,7 @@
 </script>
 <script>
 /* safe-merge v1 — source of truth: the safe-merge library, kept outside this app. This block, from this comment to the
-   closing "})();", is a verbatim copy of it; a check compares every copy with the library byte for byte, so change the
+   closing "})();", is a copy of it; a check compares every copy with the library function by function, so change the
    library and copy it again rather than editing a copy. The library has its own tests.
    Why (2026-09-23): GitHub rejects a save whose sha is out of date (409).
    The apps used to fetch the new sha and send the same stale data again, which silently erased whatever had been written
@@ -385,6 +385,24 @@ const SafeMerge = (() => {
   /** For an app that skips a save when the page equals its base: after a write without an answer the file may differ from that
    *  base, so there is something to save (he changed the value back). */
   const unsure = (base) => unanswered.some((u) => same(u.base, base));
+
+  /* The versions this page sent and has no answer for, by the name git gives their bytes: the sha that comes with the file when
+     it is read. An app keeps them in its recovery copy, beside the edits made since. A page closed before the answer left only
+     the older base there, and the next one asked the owner to choose between two versions of his own words, or brought back what
+     he had taken out again (2026-12-25). Now a file with one of these names is known to be that page's own version, all of it, and
+     the merge starts from the file. A version with changes from elsewhere merged in is not noted: they would look taken out. */
+  const sentOn = new Map();   // sha of the version it was sent on top of ('' = none read) -> names
+  /** The names to keep beside the edits on top of version sha (undefined: none). names: those a copy held, at the start. */
+  function sent(sha, names = []) {
+    const all = [...new Set([...(sentOn.get(sha ?? '') || []), ...names])];
+    if (all.length > 8) all.splice(1, all.length - 8);   // of a long time offline: the first, which may have arrived, and the last
+    if (all.length) { sentOn.set(sha ?? '', all); return all; }
+  }
+  async function gitName(text) {
+    const bytes = new TextEncoder().encode(text), head = new TextEncoder().encode(`blob ${bytes.length}\0`), all = new Uint8Array(head.length + bytes.length);
+    all.set(head); all.set(bytes, head.length);
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1', all)), (b) => b.toString(16).padStart(2, '0')).join('');
+  }
 
   /** Three-way merge. opt.pick: 'mine' | 'theirs' decides conflicts; without it conflicts are collected into
    *  opt.conflicts ({ path, theirs, ours }) and theirs is kept for now. Returns the merged value (undefined = removed). */
@@ -511,16 +529,22 @@ const SafeMerge = (() => {
   /** Save with conflict handling.
    *  put(data, sha) → fetch Response of the PUT; get() → { json, sha } of the file now (must bypass the browser cache);
    *  base: the file as this page last read or saved it (null when this page never read it); T(zh, en) for text.
+   *  put gets a third argument, note(text): the app passes the text it is about to send through it, for sent() above.
    *  Resolves { sha, data, merged, wrote }: the file's new sha, the data now in the file, whether a merge happened, and
    *  whether anything was written. Throws on other HTTP errors, or when the page never read the file. */
   async function save({ data, sha, base, put, get, T, tries = 4, askFn = ask }) {
-    const page = { base, data };
+    const page = { base, data }, first = sha;
+    let done = false;
     const settled = () => { for (let k = unanswered.length; k--;) if ([unanswered[k].base, unanswered[k].data].some((v) => same(v, page.base))) unanswered.splice(k, 1); };
     let merged = false;
     for (let i = 0; i < tries; i++) {
       let r, j = {};
+      const note = (text) => {
+        if (data === page.data || same(data, page.data)) gitName(text).then((name) => { if (!done) sent(first, [name]); }).catch(() => {});
+        return text;
+      };
       try {
-        r = await put(data, sha);
+        r = await put(data, sha, note);
         if (r.ok) j = await r.json();
       } catch (e) {
         unanswered.unshift({ ...page, from: base, put: data });
@@ -528,7 +552,7 @@ const SafeMerge = (() => {
         throw e;
       }
       if (r.ok) {
-        settled();
+        settled(); done = true; sentOn.delete(first ?? '');
         return { sha: (j.content && j.content.sha) || null, data, merged, wrote: true };
       }
       if (!(r.status === 409 || (r.status === 422 && !sha))) {
@@ -598,7 +622,7 @@ const SafeMerge = (() => {
     return { text, sha: j.sha };
   }
 
-  return { merge3, same, canon, ask, save, rebase, serial, snapshot, formChanges, fetchFile, unsure };
+  return { merge3, same, canon, ask, save, rebase, serial, snapshot, formChanges, fetchFile, unsure, sent };
 })();
 /* ============ connection (owner / repo / token live only in this browser; shared with the product family via pha-config) ============ */
 // On GitHub Pages every public demo shares the origin nickkklian.github.io, so a shared key would let a token entered in
@@ -715,9 +739,9 @@ async function ghGet(path,fresh){return HubSettingsRuntime.track(async()=>{/* se
 });}
 // One PUT; returns the Response. A 409 used to be retried here with the same body, which wrote this tab's copy of
 // config.json over whatever had been changed since it loaded (found 2026-09-23). SafeMerge.save now handles it.
-function ghPut(path,obj,sha,message){
+function ghPut(path,obj,sha,message,note=t=>t){
   const c=cfg();
-  const body={message,content:b64encode(JSON.stringify(obj,null,2))};
+  const body={message,content:b64encode(note(JSON.stringify(obj,null,2)))};
   if(sha) body.sha=sha;
   return fetch(`https://api.github.com/repos/${c.owner}/${c.repo}/contents/${path}`,
     {method:'PUT',headers:{Authorization:`Bearer ${c.token}`,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -731,7 +755,7 @@ const configQueue=SafeMerge.serial(async (message,key,revision)=>{return HubSett
   try{
   const sent=SafeMerge.snapshot(CONF);
   const r=await SafeMerge.save({data:sent,sha:SHA_CONF,base:BASE_CONF,T,
-    put:(d,sha)=>ghPut('mail/config.json',d,sha,message),
+    put:(d,sha,note)=>ghPut('mail/config.json',d,sha,message,note),
     get:async()=>{return HubSettingsRuntime.track(async()=>{/* settings workflow */ const g=await ghGet('mail/config.json',true); return {json:g.data,sha:g.sha}; });}});
   SHA_CONF=r.sha; BASE_CONF=SafeMerge.snapshot(r.data);
   // merged: the page takes the merged file plus anything changed here meanwhile (otherwise the next save would treat
@@ -744,7 +768,7 @@ const configQueue=SafeMerge.serial(async (message,key,revision)=>{return HubSett
 });});
 function saveConf(message){
   const key=appSave.key(),revision=appSave.pending(key,()=>{CONF={...CONF,...SafeMerge.formChanges(BASE_CONF,retryConfig)};return saveConf(message);});
-  retryConfig=SafeMerge.snapshot(CONF);UnsavedCopy.keep(key,BASE_CONF,CONF);return configQueue(message,key,revision);
+  retryConfig=SafeMerge.snapshot(CONF);UnsavedCopy.keep(key,BASE_CONF,CONF,SafeMerge.sent(SHA_CONF));return configQueue(message,key,revision);
 }
 
 // A change that did not go through and was taken back (a switch going back, Cancel on the cleanup form) also leaves the
@@ -753,7 +777,7 @@ function saveConf(message){
 async function abandonConf(keys,previous){return HubSettingsRuntime.track(async()=>{/* settings workflow */
   const settle=()=>{const key=appSave.key(); retryConfig=SafeMerge.snapshot(CONF); UnsavedCopy.drop(key);
     const token=appSave.start(key,appSave.pending(key,()=>saveConf('mail: settings kept on this device')));
-    if(SafeMerge.same(CONF,BASE_CONF))appSave.succeed(token,null); else{UnsavedCopy.keep(key,BASE_CONF,CONF);appSave.fail(token,Error('network'));}
+    if(SafeMerge.same(CONF,BASE_CONF))appSave.succeed(token,null); else{UnsavedCopy.keep(key,BASE_CONF,CONF,SafeMerge.sent(SHA_CONF));appSave.fail(token,Error('network'));}
     render();};
   CONF={...CONF}; for(const k of keys){if(previous[k]===undefined)delete CONF[k];else CONF[k]=previous[k];} settle();
   try{
@@ -778,8 +802,9 @@ async function loadAll(){return HubSettingsRuntime.track(async()=>{/* settings w
     MAIL=m.data; CONF=c.data; SHA_CONF=c.sha; BASE_CONF=SafeMerge.snapshot(CONF); LOADED=true; LOAD_ERROR=null;
     const left=CONF&&await UnsavedCopy.left(appSave.key());   // of a page that was closed before GitHub had its edits
     if(left){
-      const conflicts=[]; let now=SafeMerge.merge3(left.base,CONF,left.data,{conflicts});
-      if(conflicts.length)now=SafeMerge.merge3(left.base,CONF,left.data,{pick:await SafeMerge.ask(conflicts,T)});
+      const from=left.sent?.includes(c.sha)?CONF:left.base;   // the file is a version that page sent itself and got no answer for: only later edits are unsaved
+      const conflicts=[]; let now=SafeMerge.merge3(from,CONF,left.data,{conflicts});
+      if(conflicts.length)now=SafeMerge.merge3(from,CONF,left.data,{pick:await SafeMerge.ask(conflicts,T)});
       if(SafeMerge.same(now,CONF))UnsavedCopy.drop(appSave.key()); else {CONF=now;void saveConf('mail: settings kept on this device').catch(()=>{});}
     }
   }catch(e){ LOAD_ERROR=e.kind?e:{kind:'network',reason:T('连不上 GitHub（','Could not reach GitHub (')+(e.message||e)+')',fix:T('检查网络后重试。','Check the connection, then try again.')}; }
