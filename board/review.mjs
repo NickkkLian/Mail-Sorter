@@ -19,8 +19,8 @@ export class ReviewController {
     const data={id:globalThis.crypto.randomUUID(),proposal_id:p.id,revision:p.revision,selected:p.items.filter(x=>chosen.has(mailKey(x))).map(mailKey),reviewed_at:new Date().toISOString()};
     await this.io.put(PATHS.approval,data,this.shas.approval,'mail: approve reviewed selection');this.data.approval=data;return {approval:data,proposal:p};
   }
-  async undo(runId){
-    const latest=await this.io.get(PATHS.undo,true),data=latest.data||{requests:[]};if(!data.requests.some(x=>x.run_id===runId))data.requests.push({run_id:runId,requested_at:new Date().toISOString()});
+  async undo(runId,readKind=null){
+    const latest=await this.io.get(PATHS.undo,true),data=latest.data||{requests:[]};if(!data.requests.some(x=>x.run_id===runId&&(!x.read_kind||x.read_kind===readKind)))data.requests.push({run_id:runId,...(readKind?{read_kind:readKind}:{}),requested_at:new Date().toISOString()});
     await this.io.put(PATHS.undo,data,latest.sha,'mail: request undo');this.data.undo=data;
   }
   async undoApproval(record={approval:this.data.approval,proposal:this.data.proposal}){
@@ -36,6 +36,6 @@ export function undoStatus(run,requests,now=Date.now()){
   if(entries.length&&entries.every(e=>e.status==='undone'))return 'Restored';
   if(entries.some(e=>e.undo_status==='retry'||e.undo_status==='missing'))return 'Needs retry or manual check';
   if(entries.length&&entries.every(e=>e.status==='undone'||(e.action==='trash'&&now-Date.parse(e.at)>=30*86400000)))return 'Trash undo expired';
-  if(requests.some(x=>x.run_id===run.id))return 'Undo queued';
+  if(requests.some(x=>x.run_id===run.id&&!x.read_kind))return 'Undo queued';
   return 'Undo';
 }

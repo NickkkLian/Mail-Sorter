@@ -1,4 +1,5 @@
 // Pure settings module, shared with the board. No environment or filesystem access.
+import {READ_KIND_KEYS} from './signals.mjs';
 export const RULE_IDS = ['O1','O2','O3','O4','O5','O6','O7'];
 export const CATEGORIES = [
   {key:'people', label:'People'}, {key:'finance',label:'Money'},
@@ -7,7 +8,10 @@ export const CATEGORIES = [
   {key:'job',label:'Jobs'}, {key:'health',label:'Health'}, {key:'other',label:'Unsorted'}
 ];
 export const DEFAULTS = {
-  schema_version: 1, enabled:false, read_bodies:false, mark_dealt_read:true, mark_matches_read:'off', second_mailbox_enabled:false, frequency_hours:24,sort_schedule_utc:[],
+  schema_version: 1, enabled:false, read_bodies:false, mark_dealt_read:true, 
+  // Marking mail that is over as read: mode, one switch per group, and own addresses that forward mail automatically.
+  mark_read:{mode:'off',kinds:Object.fromEntries(READ_KIND_KEYS.map(k=>[k,true])),forwarders:[]},
+  second_mailbox_enabled:false, frequency_hours:24,sort_schedule_utc:[],
   approval_mode:'every_run', primary_only:false, keep_items:500, max_per_run:120,
   max_backfill:3000, max_sent:50000, log_runs:500, max_retries:3,
   body_max_chars:4000, body_fetch_bytes:32768, label_prefix:'AI/',
@@ -21,11 +25,14 @@ export function settings(input={}) {
   if (input.archive_categories?.length) throw Error('Migrate archive_categories to reviewed cleanup rules');
   const c={...structuredClone(DEFAULTS),...input,
     protected:{...structuredClone(DEFAULTS.protected),...input.protected},
+    mark_read:{...structuredClone(DEFAULTS.mark_read),...input.mark_read,kinds:{...DEFAULTS.mark_read.kinds,...input.mark_read?.kinds}},
     rules:Object.fromEntries(RULE_IDS.map(id=>[id,{...DEFAULTS.rules[id],...input.rules?.[id]}]))};
   for(const k of ['enabled','read_bodies','primary_only','mark_dealt_read','second_mailbox_enabled']) boolean(c[k],k);
   if(!Array.isArray(c.sort_schedule_utc)||c.sort_schedule_utc.length>48||c.sort_schedule_utc.some(value=>typeof value!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(value))||new Set(c.sort_schedule_utc).size!==c.sort_schedule_utc.length)throw Error('Invalid sort schedule');
   if (!['every_run','eligible_rules'].includes(c.approval_mode)) throw Error('Invalid approval mode');
-  if (!['off','count','on'].includes(c.mark_matches_read)) throw Error('Invalid setting: mark_matches_read');
+  if (!['off','count','on'].includes(c.mark_read.mode)||Object.keys(c.mark_read).some(k=>!['mode','kinds','forwarders'].includes(k))) throw Error('Invalid setting: mark_read');
+  for(const [k,v] of Object.entries(c.mark_read.kinds)){if(!READ_KIND_KEYS.includes(k)) throw Error('Invalid setting: mark_read.kinds');boolean(v,'mark_read.'+k);}
+  if(!Array.isArray(c.mark_read.forwarders)||c.mark_read.forwarders.length>20||c.mark_read.forwarders.some(x=>typeof x!=='string'||!/^[^\s@]+@[^\s@]+$/.test(x)||x.length>200)) throw Error('Invalid setting: mark_read.forwarders');
   const bounds={frequency_hours:[1,720],keep_items:[1,5000],max_per_run:[1,3000],max_backfill:[1,10000],max_sent:[1,100000],log_runs:[28,2000],max_retries:[1,5],body_max_chars:[128,8000],body_fetch_bytes:[1024,65536]};
   for(const [k,[lo,hi]] of Object.entries(bounds)) if(!Number.isInteger(c[k])||c[k]<lo||c[k]>hi) throw Error('Invalid setting: '+k);
   if (!/^AI\/[\p{L}\p{N}/ _-]*$/u.test(c.label_prefix)||c.label_prefix.length>80) throw Error('Invalid label prefix');

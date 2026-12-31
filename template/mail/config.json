@@ -104,7 +104,11 @@
     }
   },
   "mark_dealt_read": true,
-  "mark_matches_read": "off",
+  "mark_read": {
+    "mode": "off",
+    "kinds": {},
+    "forwarders": []
+  },
   "sort_schedule_utc": [
     "15:00",
     "22:00"

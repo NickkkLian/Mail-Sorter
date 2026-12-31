@@ -56,10 +56,12 @@ export async function connectMailbox(config,env,createClient){
     async scan({after,expectedUidValidity,limit,primaryOnly}){await inbox();await tabs();const validity=String(client.mailbox.uidValidity||'');const reset=expectedUidValidity!=null&&expectedUidValidity!==validity;if(reset)after=0;const u=(await find(primaryOnly?{gmailRaw:'category:primary'}:{all:true})).filter(x=>x>after).sort((a,b)=>a-b);const page=u.slice(0,limit),messages=[];
       if(page.length)for await(const m of client.fetch(page,fetchFields,{uid:true}))messages.push(metadata(m,true));
       messages.sort((a,b)=>a.uid-b.uid);return {messages,done:u.length<=limit,uidValidity:validity,reset};},
-    async scanReview({before=null,limit,primaryOnly}){
+    async scanReview({before=null,limit,primaryOnly,marked=[]}){
       await inbox();await tabs();
-      const u=await find({gmailRaw:'in:inbox is:unread'+(primaryOnly?' category:primary':'')}),messages=[];
-      if(u.length)for await(const m of client.fetch(u,fetchFields,{uid:true})){const row=metadata(m,true);if(row.seen===false)messages.push(row);}
+      // Mail this runner marked as read itself is still reviewed; mail the owner opened is not.
+      const own=new Map(marked.map(x=>[x.uid,String(x.gmailId)])),messages=[];
+      const u=[...new Set([...await find({gmailRaw:'in:inbox is:unread'+(primaryOnly?' category:primary':'')}),...own.keys()])];
+      if(u.length)for await(const m of client.fetch(u,fetchFields,{uid:true})){const row=metadata(m,true);if(row.seen===false)messages.push(row);else if(own.get(row.uid)===row.gmailId)messages.push({...row,markedRead:true});}
       messages.sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.uid-a.uid);
       const rows=messages.filter(m=>!before||m.date<before.date||(m.date===before.date&&m.uid<before.uid)),page=rows.slice(0,limit),last=page.at(-1);
       return {messages:page,done:rows.length<=limit,next:last?{date:last.date,uid:last.uid}:null};
@@ -67,6 +69,14 @@ export async function connectMailbox(config,env,createClient){
     get:async id=>{const x=await locate(id);return x?metadata(x.m,x.box==='INBOX'):null;},
     addLabel:(id,label)=>withMessage(id,async x=>{try{await client.mailboxCreate(label);}catch{/* existing label */}await checked(client.messageFlagsAdd(x.m.uid,[label],{uid:true,useLabels:true}));}),
     removeLabel:(id,label)=>withMessage(id,x=>checked(client.messageFlagsRemove(x.m.uid,[label],{uid:true,useLabels:true}))),
+    // Many Inbox messages in one step. Each UID must still belong to its message; a starred or already read one is left out.
+    async setSeen(items,seen){
+      await inbox();const wanted=new Map(items.filter(x=>Number.isInteger(x.uid)).map(x=>[x.uid,String(x.gmailId)])),uids=[],ids=[];
+      if(wanted.size)for await(const m of client.fetch([...wanted.keys()],{uid:true,emailId:true,flags:true},{uid:true}))
+        if(m.flags&&String(m.emailId)===wanted.get(m.uid)&&(!seen||!m.flags.has('\\Seen')&&!m.flags.has('\\Flagged'))){uids.push(m.uid);ids.push(String(m.emailId));}
+      if(uids.length)await checked(client[seen?'messageFlagsAdd':'messageFlagsRemove'](uids,['\\Seen'],{uid:true}));
+      return ids;
+    },
     markRead:id=>withMessage(id,x=>checked(client.messageFlagsAdd(x.m.uid,['\\Seen'],{uid:true}))),
     markUnread:id=>withMessage(id,x=>checked(client.messageFlagsRemove(x.m.uid,['\\Seen'],{uid:true}))),
     archive:id=>withMessage(id,x=>{if(x.box!=='INBOX')throw Error('Inbox changed');return checked(client.messageMove(x.m.uid,all,{uid:true}));}),

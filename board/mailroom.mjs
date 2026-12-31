@@ -1,6 +1,8 @@
 import {ReviewController,undoStatus} from './review.mjs';
 import {DealtController} from './dealt.mjs';
 import {mailKey,mailboxOf} from '../mail/scripts/mailbox-key.mjs';
+import {settings} from '../mail/scripts/settings.mjs';
+import {READ_KINDS} from '../mail/scripts/signals.mjs';
 import {ruleName} from './cleanup-copy.mjs';
 import {nextSort,localTime,historySpan,groupSenders,selectedImpact,projectedDrop,meterData,safetyCopy,senderAddress,senderName} from './report.mjs';
 import {todayGroups} from './kinds.mjs';
@@ -110,7 +112,7 @@ async function approve(mailbox=sheetMailbox,only=null){
 }
 async function undoRequest(request){if(!request)return;const ok=await perform(()=>dealt.undo(request));if(ok)announce(t(`Undo saved. Waiting choices are cancelled. Applied changes reverse ${atSort()}.`,`已保存撤销。尚未执行的会取消，已生效的会${atSort()}恢复。`));}
 async function undoApproval(record){const ok=await perform(()=>review.undoApproval(record));if(ok)announce(t(`Undo saved. If this sort already started, the next sort puts changed mail back.`,`已保存撤销。如果这次整理已开始，下次整理会把已改动的邮件放回。`));}
-async function undoRun(id){const ok=await perform(()=>review.undo(id));if(ok)announce(t(`Undo saved. Mail is put back ${atSort()}.`,`已保存撤销。${atSort()}会放回邮件。`));}
+async function undoRun(id,kind=null){const read=(review.data.journal.runs||[]).find(run=>run.id===id)?.kind==='read',ok=await perform(()=>review.undo(id,kind));if(ok)announce(read?t(`Undo saved. The mail is unread again ${atSort()}.`,`已保存撤销。${atSort()}会恢复未读。`):t(`Undo saved. Mail is put back ${atSort()}.`,`已保存撤销。${atSort()}会放回邮件。`));}
 
 function stepLine(history){
   if(history.length<2)return '';
@@ -219,11 +221,17 @@ function ledgerRows(){
 function runSummary(run){
   const entries=run.entries||[],archive=entries.filter(entry=>entry.action==='archive'&&entry.status==='done').length,trash=entries.filter(entry=>entry.action==='trash'&&entry.status==='done').length,read=entries.filter(entry=>entry.action==='dealt'&&entry.status==='done').length,opened=entries.filter(entry=>entry.action==='read'&&entry.status==='done').length;
   const restored=entries.length&&entries.every(entry=>entry.status==='undone');
+  if(restored&&run.kind==='read')return t('Set back to unread','已恢复未读');
   if(restored)return t('Put back'+(run.restored_at?' at '+formatTime(run.restored_at):''),'已放回'+(run.restored_at?' · '+formatTime(run.restored_at):''));
   const parts=[run.sorted_count?t(`Sorted ${run.sorted_count}`,`整理 ${run.sorted_count} 封`):'',archive?t(`archived ${archive}`,`归档 ${archive} 封`):'',trash?t(`moved ${trash} to Trash`,`${trash} 封移入垃圾箱`):'',read?t(`marked ${read} done`,`${read} 封已处理`):'',opened?t(`marked ${opened} as read`,`${opened} 封标为已读`):''].filter(Boolean);
   return parts.join(' · ')||t('Checked · nothing to change','已检查 · 无需改动');
 }
 const capital=text=>text.charAt(0).toUpperCase()+text.slice(1);
+function readKindRows(run,closed){
+  return Object.entries(Object.groupBy(run.entries||[],entry=>entry.read_kind)).map(([key,entries])=>{
+    const undone=entries.every(entry=>entry.status==='undone'),saved=review.data.undo.requests.some(request=>request.run_id===run.id&&request.read_kind===key);
+    return `<p class="read-kind"><span>${esc(readName(key))} · ${entries.length}</span>${button(undone?t('Unread again','已恢复未读'):saved?t('Undo saved','撤销已保存'):t('Undo','撤销'),'undo-kind',`data-id="${esc(run.id)}" data-kind="${esc(key)}" ${closed||undone||saved||noWrite(run.mailbox)?'disabled':''}`)}</p>`;}).join('');
+}
 function renderLedgerRow(row,compact=false){
   if(row.type==='request'){
     const undone=dealt.undone(row),text=undone?t('Cancelled','已取消'):t(`${row.items.length} marked done`,`${row.items.length} 封处理完`);
@@ -233,7 +241,7 @@ function renderLedgerRow(row,compact=false){
   const uncertain=(row.entries||[]).filter(entry=>['intent','uncertain','retry'].includes(entry.status)||['retry','missing'].includes(entry.undo_status)).length;
   const disabled=noWrite(row.mailbox)||pending||restored||expired||!row.entries?.length;
   const summary=runSummary(row).split(' · ').filter(text=>!/^Sorted|^整理/.test(text)).join(' · ')||t('Checked','已检查'),idle=!row.entries?.length;
-  return `<article class="ledger-row${idle?' idle':''}" data-run="${esc(row.id)}"><time>${esc(formatDay(row.at))}</time><div class="ledger-copy"><strong title="${esc(runSummary(row))}">${esc(capital(summary))}</strong><p class="ledger-secondary">${esc(uncertain?t('Change not confirmed · check details','改动尚未确认，请查看详情'):row.mailbox_address||mailboxLabel(row.mailbox||'primary'))}</p></div><div class="ledger-actions">${row.entries?.length?button(restored?t('Put back','已放回'):expired?t('30 days passed','已过 30 天'):pending?t('Undo saved','撤销已保存'):row.entries.some(entry=>['archive','trash'].includes(entry.action))?t('Put back','放回去'):t('Undo','撤销'),'undo-run',`data-id="${esc(row.id)}" ${disabled?'disabled':''}`):''}<details class="run-details" name="run-details"><summary>${esc(t('Details','详情'))}</summary><div class="disclosure-body"><p>${esc(formatDay(row.at)+' · '+formatTime(row.at))}</p><p>${esc(capital(runSummary(row)))}</p>${row.skipped_count?`<p>${esc(t(`${row.skipped_count} skipped · no longer matched`,`${row.skipped_count} 封已不符合条件，没动`))}</p>`:''}${uncertain?`<p>${esc(t(`${uncertain} changes not confirmed. Undo can put them back. Check Gmail if unsure.`,`${uncertain} 封的改动尚未确认，仍可撤销恢复，不确定时请到 Gmail 核对。`))}</p>`:''}${row.entries?.some(entry=>entry.action==='trash')?`<p>${esc(t('Trash can be undone for 30 days, until Gmail deletes it for good.','垃圾箱邮件可在 30 天内撤销，此后 Gmail 会彻底删除。'))}</p>`:''}${pending?`<p>${esc(t('Puts mail back about '+sortTime(),'约 '+sortTime()+' 放回邮件'))}</p>`:''}</div></details></div></article>`;
+  return `<article class="ledger-row${idle?' idle':''}" data-run="${esc(row.id)}"><time>${esc(formatDay(row.at))}</time><div class="ledger-copy"><strong title="${esc(runSummary(row))}">${esc(capital(summary))}</strong><p class="ledger-secondary">${esc(uncertain?t('Change not confirmed · check details','改动尚未确认，请查看详情'):row.mailbox_address||mailboxLabel(row.mailbox||'primary'))}</p></div><div class="ledger-actions">${row.entries?.length?button(restored?t('Put back','已放回'):expired?t('30 days passed','已过 30 天'):pending?t('Undo saved','撤销已保存'):row.entries.some(entry=>['archive','trash'].includes(entry.action))?t('Put back','放回去'):t('Undo','撤销'),'undo-run',`data-id="${esc(row.id)}" ${disabled?'disabled':''}`):''}<details class="run-details" name="run-details"><summary>${esc(t('Details','详情'))}</summary><div class="disclosure-body"><p>${esc(formatDay(row.at)+' · '+formatTime(row.at))}</p><p>${esc(capital(runSummary(row)))}</p>${row.skipped_count?`<p>${esc(t(`${row.skipped_count} skipped · no longer matched`,`${row.skipped_count} 封已不符合条件，没动`))}</p>`:''}${uncertain?`<p>${esc(t(`${uncertain} changes not confirmed. Undo can put them back. Check Gmail if unsure.`,`${uncertain} 封的改动尚未确认，仍可撤销恢复，不确定时请到 Gmail 核对。`))}</p>`:''}${row.entries?.some(entry=>entry.action==='trash')?`<p>${esc(t('Trash can be undone for 30 days, until Gmail deletes it for good.','垃圾箱邮件可在 30 天内撤销，此后 Gmail 会彻底删除。'))}</p>`:''}${row.kind==='read'?readKindRows(row,pending||restored):''}${pending?`<p>${esc(row.kind==='read'?t('Unread again about '+sortTime(),'约 '+sortTime()+' 恢复未读'):t('Puts mail back about '+sortTime(),'约 '+sortTime()+' 放回邮件'))}</p>`:''}</div></details></div></article>`;
 }
 function keptSafe(){
   const proposal=review.data.proposal,scopes=proposal?.scopes?Object.values(proposal.scopes).map(scope=>scope.kept_back).filter(Boolean):proposal?.kept_back?[proposal.kept_back]:[];
@@ -378,18 +386,41 @@ function renderSorted(){
 }
 
 function renderRules(){
-  const settings=bridge.getConfig();
-  if(!settings){$('rules-view').innerHTML=`<h1>${esc(t('Rules','规则'))}</h1><p class="sub">${esc(t('Connect your data repository to see the rules.','连接数据仓库后可查看规则。'))}</p>`;return;}
-  const auto=settings.approval_mode==='eligible_rules'&&rulesData.some(rule=>settings.rules?.[rule.id]?.auto);
+  const config=bridge.getConfig();
+  if(!config){$('rules-view').innerHTML=`<h1>${esc(t('Rules','规则'))}</h1><p class="sub">${esc(t('Connect your data repository to see the rules.','连接数据仓库后可查看规则。'))}</p>`;return;}
+  const auto=config.approval_mode==='eligible_rules'&&rulesData.some(rule=>config.rules?.[rule.id]?.auto);
   const days=rule=>count(rule.days,'after 1 day',`after ${rule.days} days`,`超过 ${rule.days} 天`);
-  const lines=rulesData.map(rule=>{const own=settings.rules?.[rule.id]||{},on=own.enabled!==false,extra=[on&&own.action==='trash'?t('to Trash','进垃圾箱'):'',on&&own.auto&&settings.approval_mode==='eligible_rules'?t('may move by itself','可自动移出'):''].filter(Boolean).join(' · ');
+  const lines=rulesData.map(rule=>{const own=config.rules?.[rule.id]||{},on=own.enabled!==false,extra=[on&&own.action==='trash'?t('to Trash','进垃圾箱'):'',on&&own.auto&&config.approval_mode==='eligible_rules'?t('may move by itself','可自动移出'):''].filter(Boolean).join(' · ');
     return `<div class="ln${on?'':' off'}"><span class="nm">${esc(ruleName(rule.id,bridge.language()))}${extra?`<small>${esc(extra)}</small>`:''}</span><span>${esc(on?days(rule):t('Never listed','不列入'))}</span></div>`;}).join('');
-  const protectedList=settings.protected||{},senders=[...(protectedList.senders||[]),...(protectedList.domains||[]).map(domain=>'@'+domain)];
+  const protectedList=config.protected||{},senders=[...(protectedList.senders||[]),...(protectedList.domains||[]).map(domain=>'@'+domain)];
   $('rules-view').innerHTML=`<div class="cols"><section><h1>${esc(t('When mail may go','什么时候可以清走'))}</h1><p class="sub">${esc(auto?t('A rule you opted in can move mail by itself after a clean history. The rest wait for your yes on Today.','你开启自动的规则，积累无否决记录后会自行移出；其余的在「今天」等你点头。'):t('It still waits for your yes on Today.','到时列在「今天」，你点头才移出。'))}</p><div class="lines">${lines}</div>
     <div class="go">${button(t('Change the rules','修改规则'),'cleanup-settings','data-focus="rules-edit"')}</div></section>
     <section><h2>${esc(t('Senders that always stay','永远留下的发件人'))}</h2><p class="sub">${esc(t('Also never offered: people you wrote to, and starred mail.','你写过信的人和加星标的邮件也不会列入。'))}</p>
     ${senders.length?`<div class="stays">${senders.map(value=>`<span>${esc(value).replace(/[@.]/g,'<wbr>$&')}</span>`).join('')}</div>`:`<p class="empty">${esc(t('No sender is listed yet.','名单里还没有发件人。'))}</p>`}
-    <div class="go">${button(t('Edit the list','编辑名单'),'protected-settings','data-focus="rules-protected"')}</div>${keptSafe()}</section></div>`;
+    <div class="go">${button(t('Edit the list','编辑名单'),'protected-settings','data-focus="rules-protected"')}</div>${keptSafe()}</section></div>${markReadSection(config)}`;
+}
+
+// Names of the groups that are over by themselves; ages and keys come from the runner's own list.
+const READ_NAMES={job_alerts:['Job alerts','职位推送'],applications:['Applications received','申请已收到的回执'],payments:['Payments, receipts and statements','付款、收据和对账单'],orders:['Orders and deliveries','订单和物流'],sign_ins:['Sign-ins and linked accounts','登录和账号关联提醒'],codes:['One-time codes','一次性验证码'],events:['Event reminders','活动提醒'],newsletters:['Newsletters and offers','订阅和优惠'],notices:['App notices, new terms, automatic replies','应用通知、条款更新和自动回复'],job:['Other automatic job mail','其他自动发送的求职邮件'],school:['Automatic school mail','自动发送的学校邮件'],travel:['Trips that are over','已结束的行程'],cleanup:['Other mail your rules above cover','符合上面规则的其他邮件']};
+const readName=key=>t(...(READ_NAMES[key]||[key,key]));
+function readCounts(mode){
+  const out={};
+  if(mode==='on')for(const run of review.data.journal.runs||[])if(run.kind==='read')for(const entry of run.entries)if(entry.status==='done')out[entry.read_kind]=(out[entry.read_kind]||0)+1;
+  if(mode==='count')for(const box of Object.values(bridge.getMail()?.mailboxes||{}))if(box.marked_read?.mode==='count')for(const [key,n] of Object.entries(box.marked_read.kinds))out[key]=(out[key]||0)+n;
+  return out;
+}
+function markReadSection(config){
+  const mark=settings(config).mark_read,counts=readCounts(mark.mode),total=Object.values(counts).reduce((a,b)=>a+b,0),off=mark.mode==='off';
+  const counted=Object.values(bridge.getMail()?.mailboxes||{}).some(box=>box.marked_read?.mode==='count');
+  const status=off?t('Off. Nothing is marked.','已关闭，不会标记任何邮件。'):mark.mode==='count'?(counted?t(`Trial: nothing was changed. ${total} would be marked as read.`,`试算：没有改动任何邮件。有 ${total} 封会标为已读。`):t('Trial: the next sort counts, and changes nothing.','试算：下次整理只计数，不改动邮件。')):count(total,'1 mail marked as read so far.',`${total} mails marked as read so far.`,`至今已将 ${total} 封标为已读。`);
+  const lines=READ_KINDS.map(({key,days})=>`<label class="ln${off||!mark.kinds[key]?' off':''}"><span class="nm">${esc(readName(key))}<small>${esc(t(`after ${days} days`,`${days} 天后`)+(counts[key]?' · '+t(`${counts[key]} mails`,`${counts[key]} 封`):''))}</small></span><input type="checkbox" data-read-kind="${key}" data-focus="read-${key}" ${mark.kinds[key]?'checked':''} ${off||noWrite()?'disabled':''}></label>`).join('');
+  return `<section class="mark-read"><h2>${esc(t('What is marked as read','哪些会标为已读'))}</h2><p class="sub">${esc(t('Mail in the Primary tab that needs nothing from you any more. It stays in the Inbox and can still be archived on Today. When unsure, it stays unread.','「主要」标签页里不再需要你处理的邮件。邮件留在收件箱，仍可在「今天」归档。拿不准的保持未读。'))}</p>
+    <label class="read-mode"><span>${esc(t('Mark as read','标为已读'))}</span><select id="read-mode" data-focus="read-mode" ${noWrite()?'disabled':''}>${[['off',t('Off','关闭')],['count',t('Trial, count only','试算，只计数')],['on',t('On','开启')]].map(([value,label])=>`<option value="${value}" ${mark.mode===value?'selected':''}>${esc(label)}</option>`).join('')}</select></label>
+    <p class="read-status" role="status">${esc(status)}</p><div class="lines">${lines}</div></section>`;
+}
+async function saveMarkRead(change){
+  const baseline=bridge.getConfig(),next=settings(structuredClone(baseline));change(next.mark_read);
+  const ok=await perform(()=>bridge.saveConfig(next,baseline));if(ok)announce(t(`Saved. It applies ${atSort()}.`,`已保存，${atSort()}生效。`));
 }
 
 function howItWorks(){
@@ -516,6 +547,7 @@ document.addEventListener('click',async event=>{
   if(command==='undo-approval')await undoApproval();
   if(command==='undo-request')await undoRequest(dealt.requests.find(request=>request.id===id));
   if(command==='undo-run')await undoRun(id);
+  if(command==='undo-kind')await undoRun(id,control.dataset.kind);
   if(command==='expand-sender'){if(expanded.has(id))expanded.delete(id);else expanded.add(id);renderSheet();}
   if(command==='protect'){
     const group=groupSenders(sheetItems(),{byRule:true}).find(group=>group.key===id);
@@ -527,6 +559,8 @@ document.addEventListener('click',async event=>{
 });
 
 document.addEventListener('change',event=>{
+  if(event.target.id==='read-mode'){const mode=event.target.value;saveMarkRead(mark=>{mark.mode=mode;});return;}
+  if(event.target.matches('[data-read-kind]')){const {readKind}=event.target.dataset,on=event.target.checked;saveMarkRead(mark=>{mark.kinds[readKind]=on;});return;}
   if(event.target.id==='history-mailbox'){historyMailbox=event.target.value;historyLimit=30;renderHistory();return;}
   if(event.target.matches('[data-item]'))review.setItem(event.target.dataset.item,event.target.checked);
   if(event.target.matches('[data-rule]'))for(const item of sheetItems().filter(item=>item.rule===event.target.dataset.rule))review.setItem(mailKey(item),event.target.checked);

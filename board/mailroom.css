@@ -228,6 +228,14 @@ h2.decision-line{font-size:1.5rem}
 .ln .nm{font-weight:620}
 .ln .nm small{display:block;font-weight:400;font-size:.875rem;color:var(--muted)}
 .ln.off{color:var(--muted)}
+.mark-read{margin-top:3.5rem;max-width:58rem}
+.mark-read .sub{max-width:44rem}
+.mark-read .lines{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));column-gap:3rem}
+.mark-read .ln{cursor:pointer}
+.mark-read .ln input{width:1.25rem;height:1.25rem;flex:none}
+.read-mode{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin-top:1.25rem;font-weight:620}
+.read-status{margin-top:.75rem}
+.read-kind{display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .stays{columns:2;column-gap:3rem;margin-top:1.25rem;font-size:.9375rem}
 .stays>span{display:block;break-inside:avoid;padding:.5rem 0;border-bottom:1px solid var(--border);overflow-wrap:break-word}
 .safe-summary{margin-top:2rem;font-size:.9375rem;color:var(--muted)}

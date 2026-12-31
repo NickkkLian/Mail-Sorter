@@ -1,6 +1,7 @@
 import {proposalConsumed,isCleanup} from './mailbox-key.mjs';
 import {randomUUID} from 'node:crypto';
 import {settings,RULE_IDS} from './settings.mjs';
+import {overKind} from './signals.mjs';
 import {decide,policyHash,fingerprint,DAY,protectedReason,address,safetyKnown} from './rules.mjs';
 export const emptyState=()=>({digest:{items:[],lastUid:0,total_classified:0,total_is_floor:true},runtime:{scanAfter:0,lastProposalAt:null},proposal:null,journal:{runs:[],reviews:[]}});
 export async function recordInboxCounts({state,mailbox,persist,now=new Date()}){
@@ -29,7 +30,7 @@ export async function makeProposal({messages,config,state,backfill=false,pending
   const c=settings(config),items=structuredClone(retainedItems);const unique=new Set(items.map(x=>x.gmailId));
   const kept_back={wrote_to:0,starred:0,protected:0,labels:0,uncertain:0};
   const newest=(a,b)=>String(b.date).localeCompare(String(a.date))||b.uid-a.uid;
-  const rows=[...messages].filter(m=>m.inInbox!==false&&m.seen!==true).sort(newest),pending=new Set(pendingIds);
+  const rows=[...messages].filter(m=>m.inInbox!==false&&(m.seen!==true||m.markedRead===true)).sort(newest),pending=new Set(pendingIds);
   // A one-time larger review must retain already-pending choices even when newer arrivals fill the page.
   const ordered=backfill?[...rows.filter(m=>pending.has(m.gmailId)),...rows.filter(m=>!pending.has(m.gmailId))]:rows;
   for(const m of ordered){
@@ -162,53 +163,52 @@ export async function applyApproval({config,state,approval,mailbox,persist,now=n
   state.journal.reviews=state.journal.reviews.filter(r=>Date.parse(now)-Date.parse(r.at)<400*DAY);
   await persist(state);return {applied:run.entries.filter(x=>x.status==='done').length};
 }
-// Unread Primary mail older than a week that the cleanup rules would archive is marked read without a review.
-// It keeps its place and labels. A mail with any earlier journal entry is left alone, so Undo or "mark as unread" lasts.
-export async function markMatchesRead({config,state,mailbox,persist,evaluate=async m=>decide(m,config,now),now=new Date(),countOnly=false,signal=null,deadline=Infinity,clock=Date.now,batch=BATCH}){
-  const c=settings(config);if(!c.enabled||c.mark_matches_read==='off'||!mailbox.scanReview)return null;
-  const mode=countOnly?'count':c.mark_matches_read,stopped=()=>signal?.aborted||clock()>=deadline;
-  const known=new Set(state.journal.runs.flatMap(r=>r.entries.map(e=>e.gmailId))),old=m=>Date.parse(now)-Date.parse(m.date)>7*DAY;
-  const labelled=m=>c.categories.find(x=>x.key!=='other'&&m.labels?.includes(c.label_prefix+x.label))?.key;
-  // The plain rules come first: only a mail that fits one may cost a model request.
-  const fits=async m=>decide(m,c,now).rule&&!known.has(m.gmailId)?(await evaluate(m)).rule:null;
-  const add=(o,k)=>{o[k]=(o[k]||0)+1;},rows=(await mailbox.scanReview({limit:c.max_backfill,primaryOnly:true})).messages.filter(old);
-  const result={at:now.toISOString(),mode,older_unread:rows.length,fit:{},rest:{},protected:0,marked:0},matches=[];
+// Unread Primary mail that is over by itself (signals.mjs) is marked read without a review. It keeps its place and labels,
+// and stays a candidate for the archive review. No model is asked: the sorter's stored verdict only ever keeps a mail unread.
+// A mail with any earlier journal entry is left alone, so Undo or "mark as unread" lasts.
+export const markedRead=state=>state.journal.runs.filter(r=>r.kind==='read').flatMap(r=>r.entries.filter(e=>e.status==='done').map(e=>({uid:e.uid,gmailId:e.gmailId})));
+export async function markOverRead({config,state,mailbox,persist,now=new Date(),countOnly=false,signal=null,deadline=Infinity,clock=Date.now,batch=100}){
+  const c=settings(config);if(!c.enabled||c.mark_read.mode==='off'||!mailbox.scanReview)return null;
+  const mode=countOnly?'count':c.mark_read.mode,stopped=()=>signal?.aborted||clock()>=deadline;
+  const known=new Set(state.journal.runs.flatMap(r=>r.entries.map(e=>e.gmailId))),flagged=new Set(state.digest.items.filter(i=>i.action).map(i=>i.gmailId));
+  const labelled=m=>c.categories.find(x=>x.key!=='other'&&m.labels?.includes(c.label_prefix+x.label))?.key,forwarders=c.mark_read.forwarders.map(address);
+  const rows=(await mailbox.scanReview({limit:c.max_backfill,primaryOnly:true})).messages;
+  const result={at:now.toISOString(),mode,unread:rows.length,kinds:{},stays:0,marked:0},over=[];
   for(const m of rows){
-    if(stopped()){result.incomplete=true;break;}
-    const rule=await fits(m);
-    if(rule){add(result.fit,rule);matches.push(m);}else{const plain=decide(m,c,now);add(result.rest,plain.rule&&known.has(m.gmailId)?'handled_before':labelled(m)||plain.category);if(protectedReason(m,c))result.protected++;}
+    const plain=decide(m,c,now),kind=safetyKnown(m)&&!known.has(m.gmailId)&&overKind(m,{category:labelled(m)||plain.category,flagged:flagged.has(m.gmailId),cleanup:!!plain.rule,forwarders,now});
+    if(kind&&c.mark_read.kinds[kind]){result.kinds[kind]=(result.kinds[kind]||0)+1;over.push({m,kind});}else result.stays++;
   }
-  state.runtime.matches_read=result;
-  if(mode==='on'&&matches.length&&!stopped()){
+  state.digest.marked_read=result;
+  if(mode==='on'&&over.length&&!stopped()){
     const run={id:randomUUID(),kind:'read',at:now.toISOString(),status:'running',entries:[]};state.journal.runs.push(run);
-    for(let at=0;at<matches.length&&!stopped();at+=batch.size){
-      const group=[];let next=0;
-      for(const x of matches.slice(at,at+batch.size)){
-        if(stopped())break;
-        let m,rule;try{m=await mailbox.get(x.gmailId);if(m?.inInbox===true&&m.seen===false)rule=await fits(m);}catch{continue;} // tried again at the next check
-        if(rule)group.push({gmailId:m.gmailId,rule,action:'read',at:now.toISOString(),status:'intent',changeRead:true});
-      }
-      if(!group.length)continue;
+    for(let at=0;at<over.length&&!stopped();at+=batch){
+      const group=over.slice(at,at+batch).map(({m,kind})=>({gmailId:m.gmailId,uid:m.uid,read_kind:kind,action:'read',at:now.toISOString(),status:'intent',changeRead:true}));
       run.entries.push(...group);await persist(state); // durable before the first change, as in cleanup
-      try{
-        while(next<group.length&&!stopped()){const e=group[next++];try{await confirmed(mailbox.markRead(e.gmailId));e.status='done';result.marked++;}catch{e.status='uncertain';}}
-      }finally{const untouched=new Set(group.slice(next));run.entries=run.entries.filter(e=>!untouched.has(e));await persist(state);}
+      let done=null;try{done=new Set(await mailbox.setSeen(group,true));}catch(error){if(error?.refused)done=new Set();else for(const e of group)e.status='uncertain';}
+      // Not changed: opened, starred or moved since the scan. It has nothing to undo.
+      if(done){for(const e of group)if(done.has(e.gmailId))e.status='done';run.entries=run.entries.filter(e=>e.status!=='intent');result.marked+=done.size;}
+      await persist(state);if(!done?.size)break;
     }
     run.status='finished';if(!run.entries.length)state.journal.runs=state.journal.runs.filter(r=>r!==run);
   }
-  await persist(state);return result;
+  await persist(state);
+  return {...result,list:over.map(({m,kind})=>({kind,date:m.date,from:m.from,subject:m.subject}))};
 }
-export async function undoRun({state,runId,mailbox,persist,now=new Date(),signal=null,batch=BATCH}){
+export async function undoRun({state,runId,readKind=null,mailbox,persist,now=new Date(),signal=null,batch=BATCH}){
   const run=state.journal.runs.find(x=>x.id===runId);if(!run)return {restored:0};run.resume_cancelled=true;let restored=0;
-  const todo=run.entries.filter(e=>!(e.status==='undone'||(e.action==='trash'&&Date.parse(now)-Date.parse(e.at)>=30*DAY)));let at=0;
+  const read=run.kind==='read';if(read)batch={...batch,size:100};
+  const todo=run.entries.filter(e=>!(readKind&&e.read_kind!==readKind||e.status==='undone'||(e.action==='trash'&&Date.parse(now)-Date.parse(e.at)>=30*DAY)));let at=0;
   while(at<todo.length&&!signal?.aborted){
     const group=todo.slice(at,at+batch.size);at+=group.length;
     const before=new Map(group.map(e=>[e,e.undo_status]));for(const e of group)e.undo_status='intent';
     await persist(state); // same rule as cleanup: intents are durable before the first restore
+    // Mail still in the Inbox goes back to unread in one step; the rest (archived since) one by one below.
+    let quick=new Set();if(read&&mailbox.setSeen)try{quick=new Set(await mailbox.setSeen(group,false));}catch{/* one by one */}
     let saved=Date.now(),next=0;
     try{
-      while(next<group.length&&!signal?.aborted){
+      while(next<group.length&&(!signal?.aborted||quick.has(group[next].gmailId))){
         const e=group[next];
+        if(quick.has(e.gmailId)){e.status='undone';e.undo_status='done';restored++;next++;continue;}
         try{const m=await mailbox.get(e.gmailId);if(!m)e.undo_status='missing';else{
           if(e.action==='dealt'||e.action==='read'){
             if(e.changeRead&&!e.undo_read){await confirmed(mailbox.markUnread(e.gmailId));e.undo_read=true;}
@@ -286,7 +286,7 @@ export async function runCycle({config,state,mailbox,persist,approval=null,undoR
   const withdrawn=request=>request.proposal_id&&(request.proposal_ids||[request.proposal_id]).includes(state.proposal?.id)&&(request.approval_id?request.approval_id===approval?.id:request.reviewed_at===approval?.reviewed_at);
   for(const req of undoRequests){
     const runs=req.proposal_id?state.journal.runs.filter(run=>(req.proposal_ids||[req.proposal_id]).includes(run.proposal_id)&&(req.approval_id&&run.approval_id?run.approval_id===req.approval_id:!run.approval_reviewed_at||run.approval_reviewed_at===req.reviewed_at)):[{id:req.run_id||state.journal.runs.find(r=>r.dealt_request_id===req.dealt_request_id)?.id}];
-    for(const run of runs)await undoRun({state,runId:run.id,mailbox,persist,now,signal});
+    for(const run of runs)await undoRun({state,runId:run.id,readKind:req.read_kind||null,mailbox,persist,now,signal});
   }
   if(undoRequests.some(withdrawn))approval=null;
   if(signal?.aborted)return {skipped:clock()>=deadline?'budget':'cancelled'}; // cancelled during Undo: do not start the approval
@@ -318,11 +318,12 @@ export async function runCycle({config,state,mailbox,persist,approval=null,undoR
   if(signal?.aborted){state.runtime.scanAfter=page.reset?0:scanAfter;await persist(state);return {skipped:clock()>=deadline?'budget':'cancelled'};}
   }
   // A separate descending unread walk reaches older candidates after newer pages.
-  const review=mailbox.scanReview?await mailbox.scanReview({before:backfill?null:state.runtime.reviewBefore,limit:backfill?c.max_backfill:c.max_per_run,primaryOnly:backfill||c.primary_only}):{messages:all,done:true};
+  const marked=markedRead(state),markedIds=new Set(marked.map(x=>x.gmailId));
+  const review=mailbox.scanReview?await mailbox.scanReview({...(marked.length?{marked}:{}),before:backfill?null:state.runtime.reviewBefore,limit:backfill?c.max_backfill:c.max_per_run,primaryOnly:backfill||c.primary_only}):{messages:all,done:true};
   const pending=[],retainedItems=[];
   if(outstanding)for(const x of outstanding.items){
     if(signal.aborted)break;
-    try{const m=await mailbox.get(x.gmailId);if(m?.inInbox&&m.seen===false)pending.push(m);else if(!m)retainedItems.push({...x,unread:undefined,lookup_pending:true});}
+    try{const m=await mailbox.get(x.gmailId);if(m?.inInbox&&m.seen===false)pending.push(m);else if(m?.inInbox&&markedIds.has(m.gmailId))pending.push({...m,markedRead:true});else if(!m)retainedItems.push({...x,unread:undefined,lookup_pending:true});}
     catch{retainedItems.push({...x,unread:undefined,lookup_pending:true});}
   }
   if(signal?.aborted){await persist(state);return {skipped:'budget',sorted:true};}

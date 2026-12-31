@@ -89,7 +89,9 @@ try{
   await page.locator('[data-command=bulk]').click();await page.waitForFunction(()=>[...document.querySelectorAll('#list [data-command=done]')].every(node=>node.disabled));ok('All mail: mark the shown mail done');
   assert.equal(await page.locator('#clear-filters').isVisible(),false);await page.locator('#list [data-command=clear]').click();await page.locator('#list .mail a.subj').first().click();assert.match(await text(page,'#toast'),/fictional/);ok('All mail: a subject opens Gmail');
 
-  await page.locator('[data-place=rules]').click();assert.equal(await page.locator('#rules-view .ln').count(),7);
+  await page.locator('[data-place=rules]').click();assert.equal(await page.locator('#rules-view .cols .ln').count(),7);
+  await page.selectOption('#read-mode','count');await page.waitForFunction(()=>HeadersortBoard.getConfig().mark_read?.mode==='count');assert.match(await text(page,'.read-status'),/^Trial/);
+  await page.locator('[data-read-kind=codes]').click();await page.waitForFunction(()=>HeadersortBoard.getConfig().mark_read.kinds.codes===false);ok('Rules: mark as read has a trial and a switch per group');
   await settingsOpens(page,'Change the rules','settings-cleanup');await settingsOpens(page,'Edit the list','settings-protected');
 
   await page.locator('[data-place=history]').click();assert.equal(await page.locator('#history-view .meter').count(),3);ok('Changes: unread per mailbox and incoming mail');

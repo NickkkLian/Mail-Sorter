@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {settings} from './settings.mjs';
-import {emptyState,runCycle,markMatchesRead,seedProtection,recordInboxCounts} from './core.mjs';
+import {emptyState,runCycle,markOverRead,seedProtection,recordInboxCounts} from './core.mjs';
 import {connectMailbox} from './imap.mjs';
 import {scopeState,mergeState,scopeApproval,scopeDealt} from './mailboxes.mjs';
 
@@ -14,7 +14,7 @@ const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const read=(root,name,fallback)=>{const f=path.join(root,name);return fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):fallback;};
 export function atomic(root,name,data){const f=path.join(root,name),temp=f+'.tmp';fs.mkdirSync(path.dirname(f),{recursive:true});const fd=fs.openSync(temp,'w',0o600);try{fs.writeFileSync(fd,JSON.stringify(data,null,2)+'\n');fs.fsyncSync(fd);}finally{fs.closeSync(fd);}fs.renameSync(temp,f);const dir=fs.openSync(path.dirname(f),'r');try{fs.fsyncSync(dir);}finally{fs.closeSync(dir);}}
 export async function main({root=ROOT,env=process.env,connect=connectMailbox,output=console.log,clock=Date.now}={}){
-  let lock,mailbox;const contexts=[];
+  let lock,mailbox;const contexts=[],overLists={};
   // A cancelled workflow sends SIGINT then SIGTERM: stop between mailbox changes so the batch in hand is saved.
   const stop=new AbortController(),onSignal=()=>stop.abort();process.once('SIGINT',onSignal);process.once('SIGTERM',onSignal);
   try{
@@ -91,7 +91,12 @@ export async function main({root=ROOT,env=process.env,connect=connectMailbox,out
       // Marking gets at most two minutes at the start; the unread count keeps up to two minutes that cleanup cannot use.
       const share=()=>Math.min(120000,Math.max(0,slotEnd-clock())/5);
       try{
-        try{const r=await markMatchesRead({...ctx.args,countOnly:proposalOnly,deadline:clock()+share()});if(r)output('Mailbox '+ctx.key+' unread Primary mail older than 7 days: '+JSON.stringify(r));}
+        try{
+          const r=await markOverRead({...ctx.args,countOnly:proposalOnly,deadline:clock()+share()});
+          if(r){const {list,...counts}=r;output('Mailbox '+ctx.key+' mark as read: '+JSON.stringify(counts));
+            // The trial names each mail, so that the owner can check it. The file stays in the private repository.
+            if(r.mode==='count'){overLists[ctx.key]=list;await store.write('mark-read-list.json',overLists);}}
+        }
         catch(error){if(String(error?.code).startsWith('STATE_'))throw error;output('Mailbox '+ctx.key+' marking as read stopped safely.');failed=true;}
         const result=await runCycle({...ctx.args,phase:'work',digestDecisions:ctx.digestDecisions,sortingFailed:ctx.sortingFailed,deadline:slotEnd-share()});
         if(!stop.signal.aborted&&clock()<slotEnd)await recordInboxCounts(ctx.args);

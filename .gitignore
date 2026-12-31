@@ -10,4 +10,5 @@ mail/.runner.lock
 template/mail/.runner.lock
 
 mail/dealt-queue.json
+mail/mark-read-list.json
 evidence/
