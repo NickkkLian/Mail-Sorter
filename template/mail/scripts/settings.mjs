@@ -7,7 +7,7 @@ export const CATEGORIES = [
   {key:'job',label:'Jobs'}, {key:'health',label:'Health'}, {key:'other',label:'Unsorted'}
 ];
 export const DEFAULTS = {
-  schema_version: 1, enabled:false, read_bodies:false, mark_dealt_read:true, second_mailbox_enabled:false, frequency_hours:24,sort_schedule_utc:[],
+  schema_version: 1, enabled:false, read_bodies:false, mark_dealt_read:true, mark_matches_read:'off', second_mailbox_enabled:false, frequency_hours:24,sort_schedule_utc:[],
   approval_mode:'every_run', primary_only:false, keep_items:500, max_per_run:120,
   max_backfill:3000, max_sent:50000, log_runs:500, max_retries:3,
   body_max_chars:4000, body_fetch_bytes:32768, label_prefix:'AI/',
@@ -25,6 +25,7 @@ export function settings(input={}) {
   for(const k of ['enabled','read_bodies','primary_only','mark_dealt_read','second_mailbox_enabled']) boolean(c[k],k);
   if(!Array.isArray(c.sort_schedule_utc)||c.sort_schedule_utc.length>48||c.sort_schedule_utc.some(value=>typeof value!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(value))||new Set(c.sort_schedule_utc).size!==c.sort_schedule_utc.length)throw Error('Invalid sort schedule');
   if (!['every_run','eligible_rules'].includes(c.approval_mode)) throw Error('Invalid approval mode');
+  if (!['off','count','on'].includes(c.mark_matches_read)) throw Error('Invalid setting: mark_matches_read');
   const bounds={frequency_hours:[1,720],keep_items:[1,5000],max_per_run:[1,3000],max_backfill:[1,10000],max_sent:[1,100000],log_runs:[28,2000],max_retries:[1,5],body_max_chars:[128,8000],body_fetch_bytes:[1024,65536]};
   for(const [k,[lo,hi]] of Object.entries(bounds)) if(!Number.isInteger(c[k])||c[k]<lo||c[k]>hi) throw Error('Invalid setting: '+k);
   if (!/^AI\/[\p{L}\p{N}/ _-]*$/u.test(c.label_prefix)||c.label_prefix.length>80) throw Error('Invalid label prefix');

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {settings} from './settings.mjs';
-import {emptyState,runCycle,seedProtection,recordInboxCounts} from './core.mjs';
+import {emptyState,runCycle,markMatchesRead,seedProtection,recordInboxCounts} from './core.mjs';
 import {connectMailbox} from './imap.mjs';
 import {scopeState,mergeState,scopeApproval,scopeDealt} from './mailboxes.mjs';
 
@@ -88,8 +88,12 @@ export async function main({root=ROOT,env=process.env,connect=connectMailbox,out
     // Divide the remaining time between accounts; an unfinished first cleanup cannot consume the second's share.
     for(let at=0;at<contexts.length;at++){
       const ctx=contexts[at],slotEnd=clock()+Math.max(0,deadline-clock())/(contexts.length-at);
+      // Marking gets at most two minutes at the start; the unread count keeps up to two minutes that cleanup cannot use.
+      const share=()=>Math.min(120000,Math.max(0,slotEnd-clock())/5);
       try{
-        const result=await runCycle({...ctx.args,phase:'work',digestDecisions:ctx.digestDecisions,sortingFailed:ctx.sortingFailed,deadline:slotEnd});
+        try{const r=await markMatchesRead({...ctx.args,countOnly:proposalOnly,deadline:clock()+share()});if(r)output('Mailbox '+ctx.key+' unread Primary mail older than 7 days: '+JSON.stringify(r));}
+        catch(error){if(String(error?.code).startsWith('STATE_'))throw error;output('Mailbox '+ctx.key+' marking as read stopped safely.');failed=true;}
+        const result=await runCycle({...ctx.args,phase:'work',digestDecisions:ctx.digestDecisions,sortingFailed:ctx.sortingFailed,deadline:slotEnd-share()});
         if(!stop.signal.aborted&&clock()<slotEnd)await recordInboxCounts(ctx.args);
         if(stop.signal.aborted){output('Run cancelled; progress so far was saved.');failed=true;}
         output('Mailbox '+ctx.key+': '+(result.skipped?'Skipped: '+result.skipped:'Sorting checked; review list prepared. Proposed: '+result.proposed));

@@ -1,4 +1,4 @@
-import {proposalConsumed} from './mailbox-key.mjs';
+import {proposalConsumed,isCleanup} from './mailbox-key.mjs';
 import {randomUUID} from 'node:crypto';
 import {settings,RULE_IDS} from './settings.mjs';
 import {decide,policyHash,fingerprint,DAY,protectedReason,address,safetyKnown} from './rules.mjs';
@@ -34,7 +34,7 @@ export async function makeProposal({messages,config,state,backfill=false,pending
   const ordered=backfill?[...rows.filter(m=>pending.has(m.gmailId)),...rows.filter(m=>!pending.has(m.gmailId))]:rows;
   for(const m of ordered){
     if(items.length>=(backfill?c.max_backfill:c.max_per_run))break;
-    if(unique.has(m.gmailId)||quarantined(state,m.gmailId)||state.journal.runs.some(r=>r.status==='finished'&&r.kind!=='dealt'&&r.entries.some(e=>e.gmailId===m.gmailId&&e.status==='done')))continue;
+    if(unique.has(m.gmailId)||quarantined(state,m.gmailId)||state.journal.runs.some(r=>r.status==='finished'&&isCleanup(r)&&r.entries.some(e=>e.gmailId===m.gmailId&&e.status==='done')))continue;
     unique.add(m.gmailId);const v=await evaluate(m);
     if(v.rule)items.push(item(m,v,c));
     else{
@@ -156,10 +156,47 @@ export async function applyApproval({config,state,approval,mailbox,persist,now=n
   for(const review of state.journal.reviews.filter(x=>x.run_id===run.id)){const selected=run.approved_items.filter(x=>x.rule===review.rule&&chosen.has(x.gmailId));review.complete=selected.every(x=>run.entries.some(e=>e.gmailId===x.gmailId&&e.status==='done'));}
   // Do not discard incomplete operations. Older completed runs retain Gmail cleanup labels for manual restoration.
   // Dealt queue requests remain append-only: their consumption records must outlive cleanup log pruning.
-  const completed=state.journal.runs.filter(r=>r.status==='finished'&&r.kind!=='dealt');
+  // Marked-as-read records stay too: they keep a mail that was set back to unread from being marked again.
+  const completed=state.journal.runs.filter(r=>r.status==='finished'&&isCleanup(r));
   if(completed.length>c.log_runs){const drop=new Set(completed.slice(0,completed.length-c.log_runs).filter(r=>r.entries.every(e=>e.status==='undone'||(e.status==='done'&&!e.undo_status))).map(r=>r.id));state.journal.runs=state.journal.runs.filter(r=>!drop.has(r.id));}
   state.journal.reviews=state.journal.reviews.filter(r=>Date.parse(now)-Date.parse(r.at)<400*DAY);
   await persist(state);return {applied:run.entries.filter(x=>x.status==='done').length};
+}
+// Unread Primary mail older than a week that the cleanup rules would archive is marked read without a review.
+// It keeps its place and labels. A mail with any earlier journal entry is left alone, so Undo or "mark as unread" lasts.
+export async function markMatchesRead({config,state,mailbox,persist,evaluate=async m=>decide(m,config,now),now=new Date(),countOnly=false,signal=null,deadline=Infinity,clock=Date.now,batch=BATCH}){
+  const c=settings(config);if(!c.enabled||c.mark_matches_read==='off'||!mailbox.scanReview)return null;
+  const mode=countOnly?'count':c.mark_matches_read,stopped=()=>signal?.aborted||clock()>=deadline;
+  const known=new Set(state.journal.runs.flatMap(r=>r.entries.map(e=>e.gmailId))),old=m=>Date.parse(now)-Date.parse(m.date)>7*DAY;
+  const labelled=m=>c.categories.find(x=>x.key!=='other'&&m.labels?.includes(c.label_prefix+x.label))?.key;
+  // The plain rules come first: only a mail that fits one may cost a model request.
+  const fits=async m=>decide(m,c,now).rule&&!known.has(m.gmailId)?(await evaluate(m)).rule:null;
+  const add=(o,k)=>{o[k]=(o[k]||0)+1;},rows=(await mailbox.scanReview({limit:c.max_backfill,primaryOnly:true})).messages.filter(old);
+  const result={at:now.toISOString(),mode,older_unread:rows.length,fit:{},rest:{},protected:0,marked:0},matches=[];
+  for(const m of rows){
+    if(stopped()){result.incomplete=true;break;}
+    const rule=await fits(m);
+    if(rule){add(result.fit,rule);matches.push(m);}else{const plain=decide(m,c,now);add(result.rest,plain.rule&&known.has(m.gmailId)?'handled_before':labelled(m)||plain.category);if(protectedReason(m,c))result.protected++;}
+  }
+  state.runtime.matches_read=result;
+  if(mode==='on'&&matches.length&&!stopped()){
+    const run={id:randomUUID(),kind:'read',at:now.toISOString(),status:'running',entries:[]};state.journal.runs.push(run);
+    for(let at=0;at<matches.length&&!stopped();at+=batch.size){
+      const group=[];let next=0;
+      for(const x of matches.slice(at,at+batch.size)){
+        if(stopped())break;
+        let m,rule;try{m=await mailbox.get(x.gmailId);if(m?.inInbox===true&&m.seen===false)rule=await fits(m);}catch{continue;} // tried again at the next check
+        if(rule)group.push({gmailId:m.gmailId,rule,action:'read',at:now.toISOString(),status:'intent',changeRead:true});
+      }
+      if(!group.length)continue;
+      run.entries.push(...group);await persist(state); // durable before the first change, as in cleanup
+      try{
+        while(next<group.length&&!stopped()){const e=group[next++];try{await confirmed(mailbox.markRead(e.gmailId));e.status='done';result.marked++;}catch{e.status='uncertain';}}
+      }finally{const untouched=new Set(group.slice(next));run.entries=run.entries.filter(e=>!untouched.has(e));await persist(state);}
+    }
+    run.status='finished';if(!run.entries.length)state.journal.runs=state.journal.runs.filter(r=>r!==run);
+  }
+  await persist(state);return result;
 }
 export async function undoRun({state,runId,mailbox,persist,now=new Date(),signal=null,batch=BATCH}){
   const run=state.journal.runs.find(x=>x.id===runId);if(!run)return {restored:0};run.resume_cancelled=true;let restored=0;
@@ -173,7 +210,7 @@ export async function undoRun({state,runId,mailbox,persist,now=new Date(),signal
       while(next<group.length&&!signal?.aborted){
         const e=group[next];
         try{const m=await mailbox.get(e.gmailId);if(!m)e.undo_status='missing';else{
-          if(e.action==='dealt'){
+          if(e.action==='dealt'||e.action==='read'){
             if(e.changeRead&&!e.undo_read){await confirmed(mailbox.markUnread(e.gmailId));e.undo_read=true;}
             if(e.addLabel)await confirmed(mailbox.removeLabel(e.gmailId,e.label));
           }else{
@@ -181,7 +218,7 @@ export async function undoRun({state,runId,mailbox,persist,now=new Date(),signal
             await confirmed(mailbox.restore(e.gmailId));for(const label of e.originalLabels||[])if(!label.startsWith('\\')&&!m.labels?.includes(label))await confirmed(mailbox.addLabel(e.gmailId,label));if(!e.hadCleanLabel)await confirmed(mailbox.removeLabel(e.gmailId,e.label));
           }
           e.status='undone';e.undo_status='done';restored++;
-          if(e.action!=='dealt')state.journal.reviews.push({rule:e.rule,policy:state.journal.reviews.findLast(x=>x.rule===e.rule)?.policy||'',at:now.toISOString(),reviewed:1,rejected:1,complete:false});}
+          if(!['dealt','read'].includes(e.action))state.journal.reviews.push({rule:e.rule,policy:state.journal.reviews.findLast(x=>x.rule===e.rule)?.policy||'',at:now.toISOString(),reviewed:1,rejected:1,complete:false});}
         }catch{e.undo_status='retry';}
         next++; // counted as acted on BEFORE any save, same rule as cleanup
         if(Date.now()-saved>=batch.ms){await persist(state);saved=Date.now();}

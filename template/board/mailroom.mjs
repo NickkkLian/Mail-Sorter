@@ -217,10 +217,10 @@ function ledgerRows(){
   return [...runs,...requests].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
 }
 function runSummary(run){
-  const entries=run.entries||[],archive=entries.filter(entry=>entry.action==='archive'&&entry.status==='done').length,trash=entries.filter(entry=>entry.action==='trash'&&entry.status==='done').length,read=entries.filter(entry=>entry.action==='dealt'&&entry.status==='done').length;
+  const entries=run.entries||[],archive=entries.filter(entry=>entry.action==='archive'&&entry.status==='done').length,trash=entries.filter(entry=>entry.action==='trash'&&entry.status==='done').length,read=entries.filter(entry=>entry.action==='dealt'&&entry.status==='done').length,opened=entries.filter(entry=>entry.action==='read'&&entry.status==='done').length;
   const restored=entries.length&&entries.every(entry=>entry.status==='undone');
   if(restored)return t('Put back'+(run.restored_at?' at '+formatTime(run.restored_at):''),'已放回'+(run.restored_at?' · '+formatTime(run.restored_at):''));
-  const parts=[run.sorted_count?t(`Sorted ${run.sorted_count}`,`整理 ${run.sorted_count} 封`):'',archive?t(`archived ${archive}`,`归档 ${archive} 封`):'',trash?t(`moved ${trash} to Trash`,`${trash} 封移入垃圾箱`):'',read?t(`marked ${read} done`,`${read} 封已处理`):''].filter(Boolean);
+  const parts=[run.sorted_count?t(`Sorted ${run.sorted_count}`,`整理 ${run.sorted_count} 封`):'',archive?t(`archived ${archive}`,`归档 ${archive} 封`):'',trash?t(`moved ${trash} to Trash`,`${trash} 封移入垃圾箱`):'',read?t(`marked ${read} done`,`${read} 封已处理`):'',opened?t(`marked ${opened} as read`,`${opened} 封标为已读`):''].filter(Boolean);
   return parts.join(' · ')||t('Checked · nothing to change','已检查 · 无需改动');
 }
 const capital=text=>text.charAt(0).toUpperCase()+text.slice(1);
@@ -285,7 +285,7 @@ function headline(groups,mail){
 const hollow=()=>!bridge.available()&&!(bridge.getMail()?.items||[]).length;
 const changeRows=()=>ledgerRows().filter(row=>row.type==='request'?!dealt.undone(row):row.entries?.length);
 function lastChange(){
-  const row=changeRows()[0];
+  const row=changeRows().find(row=>row.kind!=='read');
   if(!row)return `<p class="past"><span>${esc(t('No changes yet','还没有改动'))}</span></p>`;
   if(row.type==='request')return `<p class="past latest-change" data-request="${esc(row.id)}"><span>${esc(count(row.items.length,'1 marked done',`${row.items.length} marked done`,`${row.items.length} 封处理完`))}</span>${button(t('Undo','撤销'),'undo-request',`data-id="${esc(row.id)}" data-focus="latest-undo" ${noWrite()?'disabled':''}`)}</p>`;
   const moved=row.entries.filter(entry=>['archive','trash'].includes(entry.action)),n=moved.length||row.entries.length,state=undoStatus(row,review.data.undo.requests);

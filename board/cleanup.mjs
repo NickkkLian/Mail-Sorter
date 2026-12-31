@@ -47,7 +47,7 @@ export function mountReview(bridge,document){
     }
     host.append(el('h3','Run history'));
     if(!journal.runs.length)host.append(el('p','No cleanup runs yet.'));
-    for(const run of journal.runs.filter(r=>r.kind!=='dealt').slice().reverse().slice(0,30)){
+    for(const run of journal.runs.filter(r=>r.kind!=='dealt'&&r.kind!=='read').slice().reverse().slice(0,30)){
       const row=el('div',null,{class:'review-toolbar'}),done=run.entries.filter(x=>x.status==='done'||x.status==='undone').length,status=undoStatus(run,undo.requests);
       row.append(el('span',(run.mailbox_address||run.mailbox||tr('Primary mailbox'))+' · '+new Date(run.at).toLocaleString(language()==='zh'?'zh-CN':undefined)+' · '+historyText(run,language())));
       const undoButton=button(undoText(run,status,language()),async()=>{await controller.undo(run.id);render();say('Undo queued. Refresh after the next runner to see restoration status.');});undoButton.disabled=!c.enabled||['Restored','Trash undo expired','Undo queued'].includes(status)||!run.entries.length;row.append(undoButton);host.append(row);
