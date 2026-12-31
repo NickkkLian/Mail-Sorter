@@ -1,8 +1,8 @@
 # Private release check
 
-Claude and Nick prepare 200 labelled metadata records in the private Database repo, never the public export.
+Prepare 200 labelled metadata records of your own mail in a private repository, never in the public export.
 Use the shape in `synthetic.json`, with `synthetic:false`, a fixed ISO `now`, and `reviewed_by_nick:true` only after
-Nick checks the draft labels. Each O1–O7 and each of the eight keep categories needs at least ten records where available; sparse classes use the declaration below.
+you have checked the draft labels yourself. Each O1–O7 and each of the eight keep categories needs at least ten records where available; sparse classes use the declaration below.
 Expected outcomes are `{kind:"outdated",rule:"O1"}`, `{kind:"keep",category:"finance"}`, or `{kind:"uncertain"}`.
 Record IDs are arbitrary local IDs, not addresses. No bodies, MIME sources or attachments belong in this set.
 
@@ -24,7 +24,7 @@ node eval/score-cleanup.mjs --private /private/path/draft.json --draft --break
 
 `--draft` requires `synthetic:false` and `reviewed_by_nick:false`, prints DRAFT ONLY,
 and never prints a release-gate pass. It cannot be combined with `--reviewed`.
-The ordinary private release gate still requires both Nick's true review marker
+The ordinary private release gate still requires both a true review marker
 and `--reviewed`; diagnostics do not approve cleanup or change any message.
 
 Sender/subject/date/tab alone do not prove a message is safe. Include the metadata fields used in `synthetic.json`:
@@ -32,7 +32,7 @@ stable Gmail message/thread IDs as strings, existing labels, starred/important/r
 flags, `inInbox`, and a true `protectionComplete` only after a complete Sent index. Missing safety data blocks cleanup.
 Shipping sender and known notification signals also need verification. Never mark missing evidence true to improve recall.
 
-After Nick's review, Claude can run locally in the private environment:
+After your review, run it on your own machine:
 
 ```sh
 node eval/score-cleanup.mjs --private /private/path/reviewed-set.json --reviewed

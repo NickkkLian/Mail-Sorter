@@ -5,7 +5,7 @@ import {eventEnd} from './event-end.mjs';
 export {eventEnd};
 import {policyDocument,RULE_PRECEDENCE} from './policy-document.mjs';
 export const RULES=JSON.parse(readFileSync(new URL('../rules.json',import.meta.url),'utf8'));
-// Supervisor decision: specific eligible rules precede bulk/Promotions fallback.
+// Specific eligible rules precede bulk/Promotions fallback.
 export {RULE_PRECEDENCE};
 const definitions=Object.fromEntries(RULES.map(r=>[r.id,r]));
 export const DAY=86400000;
