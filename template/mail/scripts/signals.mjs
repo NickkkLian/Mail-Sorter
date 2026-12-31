@@ -65,8 +65,8 @@ export function overKind(m,{category='other',flagged=false,cleanup=false,forward
     const end=eventEnd(subject);return end===null?(/\b(?:write a review|wrote you a review)\b/i.test(subject)?old('travel'):null):new Date(now).getTime()>end+3*DAY?'travel':null;
   }
   if((category==='job'||category==='school')&&(robot||forwarded)){
-    // An employer's own words also come through hiring systems, or as a question: those stay.
-    if(!HIRING.test(address)&&!(category==='job'&&/[?？]\s*$/.test(subject)))return old(category);
+    // An employer's own words also come through hiring systems, as a question, or as an answer to an application: those stay.
+    if(!HIRING.test(address)&&!(category==='job'&&/[?？]\s*$|\bapplication\b|申请/i.test(subject)))return old(category);
     return null;
   }
   if(m.bulk===true&&!HIRING.test(address)&&(NEWSLETTER_FROM.test(address)||!['finance','security','official','health','people'].includes(category)))return old('newsletters');
