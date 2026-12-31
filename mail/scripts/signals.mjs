@@ -66,7 +66,7 @@ export function overKind(m,{category='other',flagged=false,cleanup=false,forward
   }
   if((category==='job'||category==='school')&&(robot||forwarded)){
     // An employer's own words also come through hiring systems, as a question, or as an answer to an application: those stay.
-    if(!HIRING.test(address)&&!(category==='job'&&/[?？]\s*$|\bapplication\b|申请/i.test(subject)))return old(category);
+    if(!HIRING.test(address)&&!(category==='job'&&(/[?？]\s*$|\bapplication\b|申请/i.test(subject)||/career|talent|recruit|hiring|\bhr\b/i.test(from))))return old(category);
     return null;
   }
   if(m.bulk===true&&!HIRING.test(address)&&(NEWSLETTER_FROM.test(address)||!['finance','security','official','health','people'].includes(category)))return old('newsletters');

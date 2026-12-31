@@ -43,7 +43,7 @@ test('mail that may still need him stays unread, whatever group it resembles',()
     ['ada@people.example','Lunch on Sunday?'],['ada@people.example','Your receipt from Saturday'],
     ['no-reply@hire.lever.co','Thank you for applying: book your interview',{},{category:'job'}],
     ['no-reply@hire.lever.co','Next steps for your application at Fern Books',{},{category:'job'}],
-    ['no-reply@hire.lever.co','A quick question',{},{category:'job'}],['talent@fern.example','Are you free on Tuesday?',{},{category:'job'}],['noreply@fern.example','Do you play the piano?',{bulk:true},{category:'job'}],['noreply@fern.example','Your recent job application for Shop Assistant',{},{category:'job'}],
+    ['no-reply@hire.lever.co','A quick question',{},{category:'job'}],['talent@fern.example','Are you free on Tuesday?',{},{category:'job'}],['noreply@fern.example','Do you play the piano?',{bulk:true},{category:'job'}],['noreply@fern.example','Your recent job application for Shop Assistant',{},{category:'job'}],['Fern Careers <noreply@fern.example>','Shop Assistant (12) at Fern Books',{},{category:'job'}],
     ['noreply@phone.example','Your bill is ready',{},{category:'finance'}],['noreply@bank.example','Payment due soon',{},{category:'finance'}],
     ['noreply@bank.example','Your payment has failed',{},{category:'finance'}],['noreply@shop.example','Payment received, but action required'],
     ['noreply@service.example','Your token is about to expire'],['noreply@service.example','Security alert',{},{category:'security'}],
