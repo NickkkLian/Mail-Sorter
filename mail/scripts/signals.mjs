@@ -5,7 +5,10 @@ export const ALERT_FROM=/job[-._]?alerts?|jobs?[-._]?notifications?|jobs-noreply
 export const ALERT_SUBJECT=/\bjob alerts?\b|\bnew jobs\b|\bjobs (?:for you|you may|matching)\b|\byou may be a fit\b|职位推荐|职位推送|新职位/i;
 // Hiring systems write on behalf of an employer, whatever folder the mail was sorted into.
 export const HIRING=/@(?:[\w-]+\.)*(?:greenhouse(?:-mail)?\.io|lever\.co|ashbyhq\.com|workablemail\.com|bamboohr\.com|smartrecruiters\.com|myworkday\.com|applytojob\.com|teamtailor-mail\.com|icims\.com|successfactors\.com|jobvite\.com|recruitee\.com)\b/i;
-export const RECEIPT=/\bthank(?:s| you)\b[^.|!?]{0,30}?\b(?:for )?(?:applying|your application|submitting your (?:application|resume))\b|\b(?:we(?:'|’)?ve|we have|we) received your (?:application|resume|cv)\b|\byour application (?:has been|was) (?:received|submitted|sent)\b|\bapplication (?:has been )?(?:received|submitted|success(?:ful)?\b(?! candidate))|\bkeep track of your application\b|已收到(?:您|你)的(?:申请|简历|投递)|(?:申请|简历)(?:已收到|已提交|已送达|投递成功)|投递成功|感谢(?:您|你)的?(?:申请|投递)/i;
+// "Your application for <position> was received" is a receipt only without another message in between.
+export const RECEIPT=/\bthank(?:s| you)\b[^.|!?]{0,30}?\b(?:for )?(?:applying|your application|submitting your (?:application|resume))\b|\b(?:we(?:'|’)?ve|we have|we) received your (?:application|resume|cv)\b|\byour application (?:has been|was) (?:received|submitted|sent)\b|\byour application (?:for|to)\b(?:(?!offer|interview|invit|assessment)[^.|!?:;]){0,80}? (?:has been|was) received\b|\bapplication (?:has been )?(?:received|submitted|success(?:ful)?\b(?! candidate))|\bkeep track of your application\b|已收到(?:您|你)的(?:申请|简历|投递)|(?:申请|简历)(?:已收到|已提交|已送达|投递成功)|投递成功|感谢(?:您|你)的?(?:申请|投递)/i;
+// A receipt that also brings an offer, an interview, an invitation or an assessment is not only a receipt.
+export const MORE=/\b(?:offers?|interviews?|invit\w*|assessments?|congratulat\w*)\b|录用/i;
 export const REPLY=/^\s*(?:re|回复|回覆|答复)\s*[:：]/i;
 const DAY=86400000;
 // The groups that are over by themselves. `days` counts from arrival; the page shows this list with a switch each.
@@ -21,7 +24,7 @@ const INCIDENT=/suspicious|unauthori[sz]ed|unusual|unknown|unrecogni[sz]ed|compr
 const ACCOUNT_SECURITY=/security alert|安全提醒|安全警报/i;
 const GOVERNMENT=/@(?:[\w-]+\.)*(?:gc\.ca|canada\.ca|gov(?:\.[a-z]{2,3}|\.[a-z]{2}\.ca)?)(?:>|$)/i;
 // An address no person answers from, and a shared one (info@, careers@) where a person might.
-const ROBOT=/no[-._]?reply|do[-._]?not[-._]?reply|pas-de-reponse|notification|alerts?[-._@]|automated|auto-?reply|mailer-daemon|(?:^|[-._+])(?:notify|auto|confirm|receipts?|invoice|billing|orders?|shipment|shipping|tracking|news|newsletters?|digest|system|systemmessage|calendar|statements?|payments|editors|marketing|invite|reminders?)(?=[-._+@\d])|@(?:[\w-]+\.)*(?:calendar|reminder|event|notifications?|notice|workflow)\.[\w-]+\.\w+/i;
+export const ROBOT=/no[-._]?reply|do[-._]?not[-._]?reply|pas-de-reponse|notification|alerts?[-._@]|automated|auto-?reply|mailer-daemon|(?:^|[-._+])(?:notify|auto|confirm|receipts?|invoice|billing|orders?|shipment|shipping|tracking|news|newsletters?|digest|system|systemmessage|calendar|statements?|payments|editors|marketing|invite|reminders?)(?=[-._+@\d])|@(?:[\w-]+\.)*(?:calendar|reminder|event|notifications?|notice|workflow)\.[\w-]+\.\w+/i;
 const SHARED=/(?:^|[-._+])(?:info|support|hello|team|careers?|jobs?|recruiting|recruitment|hiring|talent|hr|accounts?|updates?|growth|messages|feedback|service|security|verify|events?|admin)(?=[-._+@\d])/i;
 const NEWSLETTER_FROM=/newsletters?|e-?news\b|(?:^|[-._])(?:editors|digest)(?=[-._@])/i;
 const EVENT_FROM=/@(?:[\w-]+\.)*(?:luma(?:-mail)?\.com|lu\.ma|eventbrite\.\w+|zoom\.us|meetup\.com|showpass\.com|ticketmaster\.\w+|feverup\.com)\b|zoomevents/i;
@@ -50,7 +53,7 @@ export function overKind(m,{category='other',flagged=false,cleanup=false,forward
   if(category==='official'&&!NOTICE.test(subject)||INCIDENT.test(subject)||ACCOUNT_SECURITY.test(subject))return null;
   if(CODE.test(subject))return old('codes');
   if(OPEN.test(subject))return null;
-  if(RECEIPT.test(subject))return old('applications');
+  if(RECEIPT.test(subject))return MORE.test(subject)?null:old('applications');
   // The sorter saw something to do in it: only the plainest groups above may overrule that.
   if(flagged)return null;
   if(SIGN_IN.test(subject))return old('sign_ins');

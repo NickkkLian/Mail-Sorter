@@ -2,10 +2,10 @@ import {ReviewController,undoStatus} from './review.mjs';
 import {DealtController} from './dealt.mjs';
 import {mailKey,mailboxOf} from '../mail/scripts/mailbox-key.mjs';
 import {settings} from '../mail/scripts/settings.mjs';
-import {READ_KINDS} from '../mail/scripts/signals.mjs';
+import {READ_KINDS} from '../mail/scripts/signals.mjs?v=2053ef2ae59b';
 import {ruleName} from './cleanup-copy.mjs';
 import {nextSort,localTime,historySpan,groupSenders,selectedImpact,projectedDrop,meterData,safetyCopy,senderAddress,senderName} from './report.mjs';
-import {todayGroups} from './kinds.mjs';
+import {todayGroups} from './kinds.mjs?v=cbf723f7727d';
 import rulesData from '../mail/scripts/rule-data.mjs';
 import {createDemoRunner} from './demo-runner.mjs';
 import {installMailSettings} from './mail-settings.mjs?v=7b98bebc9e11';
@@ -116,8 +116,8 @@ async function undoRun(id,kind=null){const read=(review.data.journal.runs||[]).f
 
 function stepLine(history){
   if(history.length<2)return '';
-  const samples=history.slice(-14),values=samples.map(row=>row.inbox_unread_primary),max=Math.max(...values,1),min=Math.min(...values),range=Math.max(max-min,1);
-  const points=values.map((value,index)=>({x:4+index/(values.length-1)*392,y:4+(max-value)/range*48}));
+  const samples=history.slice(-14),values=samples.map(row=>row.inbox_unread_primary),max=Math.max(...values,1);   // the scale starts at zero, or the smallest value would look like none
+  const points=values.map((value,index)=>({x:4+index/(values.length-1)*392,y:4+(max-value)/max*48}));
   const path=points.map((point,index)=>index?`H${point.x}V${point.y}`:`M${point.x} ${point.y}`).join('');
   return `<svg class="step-line" viewBox="0 0 400 56" preserveAspectRatio="none" role="img" aria-label="${esc(t('Unread conversations after each sort','每次整理后的未读会话数'))}"><path d="${path}"/></svg>`;
 }
@@ -163,9 +163,11 @@ function kindsLine(items){
 }
 
 // Every mail is one strip on a shelf, standing with the others from the same sender.
-const senderKey=item=>mailboxOf(item)+'|'+senderAddress(item.from);
+// The picture knows senders by name: one sender writes from two addresses, or to both mailboxes.
+const nameOf=item=>senderName(item.from);
+const groupNames=items=>Object.entries(Object.groupBy(items,nameOf)).map(([name,items])=>({name,items})).sort((a,b)=>b.items.length-a.items.length||a.name.localeCompare(b.name));
 function shelfKey(items){
-  const groups=groupSenders(items),top=groups.slice(0,3),rest=groups.slice(3),others=rest.reduce((sum,group)=>sum+group.items.length,0);
+  const groups=groupNames(items),top=groups.slice(0,3),rest=groups.slice(3),others=rest.reduce((sum,group)=>sum+group.items.length,0);
   return `<div class="key">${top.map((group,i)=>`<span><i class="t${i+1}"></i><b>${group.items.length}</b><em>${esc(group.name)}</em></span>`).join('')}${rest.length?`<span><i class="t4"></i><b>${others}</b><em>${esc(count(rest.length,'from 1 other',`from ${rest.length} others`,`另外 ${rest.length} 个发件人`))}</em></span>`:''}</div>`;
 }
 const shelves=new Map();
@@ -173,12 +175,12 @@ function drawShelves(){
   for(const el of document.querySelectorAll('.shelf')){
     const items=shelves.get(el.dataset.shelf)||[],width=el.clientWidth;
     if(!width||!items.length){el.innerHTML='';continue;}
-    const groups=groupSenders(items),rank=new Map(groups.map((group,i)=>[group.items[0]&&senderKey(group.items[0]),i]));
-    let strips=[...items].sort((a,b)=>rank.get(senderKey(a))-rank.get(senderKey(b)));
+    const rank=new Map(groupNames(items).map((group,i)=>[group.name,i]));
+    let strips=[...items].sort((a,b)=>rank.get(nameOf(a))-rank.get(nameOf(b)));
     const wide=width>700,rows=wide||strips.length*4<=width?1:2,unit=Math.min(wide?16:6,Math.max(2,Math.floor(width*rows/strips.length))),per=Math.floor(width/unit),limit=per*3;
     if(strips.length>limit)strips=Array.from({length:limit},(_,i)=>strips[Math.floor(i*strips.length/limit)]);
     const lines=Math.ceil(strips.length/per),h=wide?56:36,height=lines*h+(lines-1)*8,bar=Math.max(1,unit-(unit>=5?2:1));
-    el.innerHTML=`<svg width="${width}" height="${height}" shape-rendering="crispEdges" aria-hidden="true">${strips.map((item,i)=>`<rect class="t${Math.min(4,rank.get(senderKey(item))+1)}${el.dataset.shelf==='sheet'&&!review.selected.has(mailKey(item))?' stay':''}" x="${i%per*unit}" y="${Math.floor(i/per)*(h+8)}" width="${bar}" height="${h}"/>`).join('')}</svg>`;
+    el.innerHTML=`<svg width="${width}" height="${height}" shape-rendering="crispEdges" aria-hidden="true">${strips.map((item,i)=>`<rect class="t${Math.min(4,rank.get(nameOf(item))+1)}${el.dataset.shelf==='sheet'&&!review.selected.has(mailKey(item))?' stay':''}" x="${i%per*unit}" y="${Math.floor(i/per)*(h+8)}" width="${bar}" height="${h}"/>`).join('')}</svg>`;
   }
 }
 
@@ -293,14 +295,24 @@ function headline(groups,mail){
 const hollow=()=>!bridge.available()&&!(bridge.getMail()?.items||[]).length;
 const changeRows=()=>ledgerRows().filter(row=>row.type==='request'?!dealt.undone(row):row.entries?.length);
 function lastChange(){
-  const row=changeRows().find(row=>row.kind!=='read');
+  const rows=changeRows().filter(row=>row.kind!=='read'),row=rows[0];
+  // both mailboxes are cleaned on the same day: the sum, and each part with its own button
+  const day=value=>new Date(value).toDateString(),moves=row=>row.entries?.filter(entry=>['archive','trash'].includes(entry.action)).length||0;
+  const parts=row?rows.filter(other=>other.type==='run'&&moves(other)&&day(other.at)===day(row.at)):[];
+  if(parts.length>1&&parts.includes(row)){
+    const sum=parts.reduce((total,part)=>total+moves(part),0);
+    return `<p class="past"><span>${esc(t(`${formatDay(row.at)}: ${sum} moved out`,`${formatDay(row.at)}移出了 ${sum} 封`))}</span></p>`+parts.map(part=>changeLine(part,boxName(part.mailbox_address||mailboxLabel(part.mailbox||'primary')))).join('');
+  }
+  return changeLine(row);
+}
+function changeLine(row,box=''){
   if(!row)return `<p class="past"><span>${esc(t('No changes yet','还没有改动'))}</span></p>`;
   if(row.type==='request')return `<p class="past latest-change" data-request="${esc(row.id)}"><span>${esc(count(row.items.length,'1 marked done',`${row.items.length} marked done`,`${row.items.length} 封处理完`))}</span>${button(t('Undo','撤销'),'undo-request',`data-id="${esc(row.id)}" data-focus="latest-undo" ${noWrite()?'disabled':''}`)}</p>`;
   const moved=row.entries.filter(entry=>['archive','trash'].includes(entry.action)),n=moved.length||row.entries.length,state=undoStatus(row,review.data.undo.requests);
-  const day=formatDay(row.at);
-  const text=state==='Restored'?t(`${day}: ${n} put back`,`${day}放回了 ${n} 封`):state==='Undo queued'?t(`${n} come back at the next sort`,`${n} 封下次整理时放回`):state==='Trash undo expired'?t(`${day}: ${n} moved to Trash, 30 days passed`,`${day} ${n} 封进了垃圾箱，已过 30 天`):moved.length?t(`${day}: ${n} moved out`,`${day}移出了 ${n} 封`):t(`${day}: ${n} marked done`,`${day}处理完 ${n} 封`);
+  const day=box||formatDay(row.at);
+  const text=state==='Restored'?t(`${day}: ${n} put back`,`${day}放回了 ${n} 封`):state==='Undo queued'?(box?box+': ':'')+t(`${n} come back at the next sort`,`${n} 封下次整理时放回`):state==='Trash undo expired'?t(`${day}: ${n} moved to Trash, 30 days passed`,`${day} ${n} 封进了垃圾箱，已过 30 天`):moved.length?t(`${day}: ${n} moved out`,box?`${box}：${n} 封`:`${day}移出了 ${n} 封`):t(`${day}: ${n} marked done`,`${day}处理完 ${n} 封`);
   const open=!['Restored','Undo queued','Trash undo expired'].includes(state);
-  return `<p class="past latest-change" data-run="${esc(row.id)}"><span>${esc(text)}</span>${open?button(moved.length?t('Put back','放回去'):t('Undo','撤销'),'undo-run',`data-id="${esc(row.id)}" data-focus="latest-undo" ${noWrite()?'disabled':''}`):''}</p>`;
+  return `<p class="past latest-change" data-run="${esc(row.id)}"><span>${esc(text)}</span>${open?button(moved.length?t('Put back','放回去'):t('Undo','撤销'),'undo-run',`data-id="${esc(row.id)}" data-focus="latest-undo${box?'-'+esc(row.id):''}" ${noWrite()?'disabled':''}`):''}</p>`;
 }
 
 function doneRows(items){
@@ -321,7 +333,7 @@ function renderToday(){
   const receipts=[...new Set(groups.receipts.map(item=>senderName(item.from).replace(/^[^\s@]+@/,'')))],away=[...new Set(groups.away.map(item=>senderName(item.from)))];
   const foldButton=(key,label)=>`<button type="button" class="fold" data-command="fold" data-id="${key}" data-focus="fold-${key}" aria-expanded="${fold===key}">${esc(label)}${down}</button>`;
   const folds=[];
-  if(hidden||showAll&&rest.length>6)folds.push(`<button type="button" class="fold" data-command="show-all" data-show-needs data-focus="show-all" aria-expanded="${showAll}">${esc(showAll?t('Show fewer','收起'):t(`${hidden} more, not opened`,`另外 ${hidden} 封没打开`))}${down}</button>`);
+  const more=hidden||showAll&&rest.length>6?`<div class="needs-more"><button type="button" class="fold" data-command="show-all" data-show-needs data-focus="show-all" aria-expanded="${showAll}">${esc(showAll?t('Show fewer','收起'):t(`${hidden} more, not opened`,`另外 ${hidden} 封没打开`))}${down}</button></div>`:'';
   if(groups.older.length)folds.push(foldButton('older',t(`${groups.older.length} older, not opened`,`${groups.older.length} 封更早的没打开`)));
   if(groups.read.length)folds.push(foldButton('read',t(`${groups.read.length} opened`,`${groups.read.length} 封已打开`)));
   if(receipts.length)folds.push(foldButton('acks',count(receipts.length,'1 got your application',`${receipts.length} got your application`,`${receipts.length} 家收到了申请`)));
@@ -334,6 +346,7 @@ function renderToday(){
   $('today-view').innerHTML=`<div class="today${calm?' calm':''}"><section class="lead" aria-labelledby="needs-title">${healthLine(mail,settings,boxes)}<h1 id="needs-title">${headline(groups,mail)}</h1>
     ${big.length?`<div class="slips">${big.map(item=>renderNeed(item,true)).join('')}</div>`:''}
     ${shown.length?`<div class="list more">${shown.map(item=>renderNeed(item)).join('')}</div>`:''}
+    ${more}
     ${also.length?`<div class="also"><h2>${esc(t('Also for you','还有这些'))}</h2>${list(also)}</div>`:''}
     ${folds.length?`<div class="folds">${folds.join('')}</div>`:''}
     ${inside?`<div class="folded">${inside}</div>`:''}</section>

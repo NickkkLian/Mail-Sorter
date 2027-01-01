@@ -49,6 +49,8 @@ try{
  // Exercise the real GitHub bridge and conflict-aware Settings save using in-memory Contents fixtures.
  const page=await browser.newPage({viewport:{width:1280,height:950}}),files=new Map(),writes=[];let revision=1,failConfig=false;
  const config=settings({enabled:true}),items=[{gmailId:'101',uid:1,category:'finance',subject:'Synthetic statement',from:'billing@service.example',date:new Date().toISOString()},{gmailId:'102',uid:2,category:'travel',subject:'Synthetic itinerary',from:'travel@service.example',date:new Date().toISOString()}];
+ // three mails that look the same: a Done button takes the mail of its own row
+ for(const gmailId of ['301','302','303'])items.push({gmailId,uid:Number(gmailId),category:'job',action:true,unread:true,subject:'The file is open again',from:'Cedar <no-reply@cedar.example>',date:new Date().toISOString()});
  items.push({...items[0],mailbox:'secondary',mailbox_address:'second@mail.example',subject:'Synthetic second statement'});
  for(const [key,data]of Object.entries({'mail/config.json':config,'mail/mail.json':{items,updated_at:new Date().toISOString()},'mail/cleanup-log.json':{runs:[],reviews:[]},'mail/cleanup-undo.json':{requests:[]}}))files.set(key,{data,sha:String(revision++)});
  await page.addInitScript(()=>{localStorage.setItem('pha-lang','en');localStorage.setItem('mail_connection',JSON.stringify({owner:'synthetic-owner',repo:'synthetic-repository',token:'synthetic-placeholder'}));localStorage.setItem('Mail-Sorter:public-preferences:pha-settings-v1:Mail-Sorter',JSON.stringify({connectionMode:'override',lang:'en'}));});
@@ -73,6 +75,15 @@ try{
  assert.deepEqual(files.get('mail/dealt-queue.json').data.requests.at(-1).items,[{gmailId:'101',category:'finance',mailbox:'secondary'}]);
  await page.locator('#mailbox-filter').selectOption('primary');await page.locator('[data-dealt-id="101"]:enabled').waitFor();
  await page.reload();await page.locator('[data-dealt-id="101"]:enabled').waitFor();assert.equal(await page.locator('#mailbox-filter').inputValue(),'primary');
+
+ const lastRequest=()=>files.get('mail/dealt-queue.json').data.requests.at(-1).items.map(item=>item.gmailId),sent=()=>files.get('mail/dealt-queue.json').data.requests.length;
+ await page.locator('#q').fill('');
+ let before=sent();await page.locator('.mail [data-dealt-id="302"]:enabled').click();await page.waitForFunction(n=>Mailroom.dealt.requests.length===n,before+1);
+ assert.deepEqual(lastRequest(),['302'],'All mail');await page.locator('.mail [data-dealt-id="301"]:enabled').waitFor();assert.equal(await page.locator('.mail [data-dealt-id="303"]').isEnabled(),true);
+ await page.locator('[data-place=today]').click();assert.deepEqual(await page.locator('.need-entry').evaluateAll(rows=>rows.map(row=>row.dataset.id).filter(id=>/30\d/.test(id))),['301','303'],'each on its own row');
+ before=sent();await page.locator('.need-entry[data-id="301"] > summary').click();await page.locator('.need-entry [data-dealt-id="301"]:enabled').click();await page.waitForFunction(n=>Mailroom.dealt.requests.length===n,before+1);
+ assert.deepEqual(lastRequest(),['301'],'Today');await page.locator('.need-entry[data-id="303"]').waitFor();
+ console.log('PASS Done takes one of three equal mails, on All mail and on Today');
 
  await page.locator('#nl-settings-button').click();await page.locator('#suite-dealt-read').scrollIntoViewIfNeeded();await page.waitForFunction(()=>HubSettingsRuntime.pending===0);
  assert.equal(await page.locator('#suite-second-mailbox').isChecked(),false);
