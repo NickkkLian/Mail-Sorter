@@ -35,12 +35,12 @@ test('received internal date overrides misleading sender date; header is fallbac
 test('redaction handles full-width digits, query/fragment links, mixed tokens and CVV/CVC',()=>{
   const inputs=['４１１１ １１１１ １１１１ １１１１','https://service.example/reset?token=short#private','https://service.example/signin#short-secret','AbCdEfGh01234567TOKEN','CVV: 123','CVC 4567','security code 789','123 is your security code'];
   const forbidden=['４１１１','4111','?token','#private','#short-secret','AbCdEfGh','123','4567','789'];
-  for(const value of inputs){const result=safeText(value);check(forbidden.every(x=>!result.includes(x)));}check(safeText('https://service.example/path?q=1').includes('https://service.example/path'));
+  for(const value of inputs){const result=safeText(value);check(forbidden.every(x=>!result.includes(x)));}check(safeText('https://service.example/path?q=1')==='[LINK service.example]');
 });
 test('evaluator never writes body text to console or any proposed reason',async()=>{
   const sentinel='FICTIONAL-BODY-PRIVACY-CANARY',m=message({subject:'Verification code'}),cfg={...config,read_bodies:true},state=emptyState();let logs=0;
   const original=console.log;console.log=()=>{logs++;};
-  try{const evaluate=createEvaluator({config:cfg,mailbox:{readBody:async()=>sentinel},classify:async()=>({category:'other',action:false,cleanup:'agree'}),now});await makeProposal({messages:[m],config:cfg,state,now,evaluate});check(state.proposal.items.length===1&&!JSON.stringify(state).includes(sentinel)&&logs===0);}finally{console.log=original;}
+  try{const evaluate=createEvaluator({config:cfg,mailbox:{readBody:async()=>sentinel},classify:async()=>({category:'other',kind:'other',action:false,ends:null,enough:true,orders:false}),now});await makeProposal({messages:[m],config:cfg,state,now,evaluate});check(state.proposal.items.length===1&&!JSON.stringify(state).includes(sentinel)&&logs===0);}finally{console.log=original;}
 });
 test('enabled:false, without DRY_RUN, stops CLI before credentials, locks or connections',async()=>{
   const root=temporary();let connections=0,credentialReads=0;

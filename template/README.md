@@ -4,7 +4,7 @@ Sort mail worth keeping, review outdated mail, archive with undo.
 
 [Open the fictional demo](https://nickkklian.github.io/Mail-Sorter/?demo=1). The digest board includes a cleanup review grouped by rule. Untick an item or rule, protect a sender, then approve the selection. Approval and Undo queue work for the next scheduled runner; the board never connects to Gmail.
 
-Rules propose; a model can choose a keep category or veto cleanup. A model cannot authorize cleanup. Public settings start disabled, bodies off, all Inbox tabs, daily reviews, archive only and approval every run. No permanent-delete operation exists. Optional Trash and automatic rules are available only through explicit settings; Trash is removed by Gmail after 30 days, and automatic eligibility requires at least 28 clean reviewed days.
+Rules propose; a model chooses the folder, says whether something is still open for you, and can give a last day. What is offered for archiving because of the model is marked as such and always waits for your approval, even where a rule may clean by itself. Public settings start disabled, bodies off, all Inbox tabs, daily reviews, archive only and approval every run. No permanent-delete operation exists. Optional Trash and automatic rules are available only through explicit settings; Trash is removed by Gmail after 30 days, and automatic eligibility requires at least 28 clean reviewed days.
 
 ## Install in a private repository
 
@@ -24,6 +24,10 @@ In Rules, choose *Off*, *Trial, count only* or *On* and switch single groups. Th
 
 Dealt history has Undo for every queued action. Undo before execution cancels that request; Undo after execution queues restoration on the next enabled wake. Only a previously unread message changed by Dealt becomes unread again, and only a category label added by Dealt is removed. Existing labels and read state are preserved. Interrupted operations are quarantined, never automatically replayed, and can be undone. Dealt consumption records remain in the journal so an old queued request cannot replay when cleanup history is pruned. Normal classifier scans do not re-add labels removed by dealt Undo. A stale category, missing stable ID, missing message, unknown read/label state or a message outside Inbox is skipped safely; history reports skipped counts.
 
+## Updating an installation
+
+Update the scripts in the private repository first, then the page. Settings saved by this page contain two new folders, and older scripts refuse such settings and stop. New scripts read older settings. After the update the waiting cleanup list is prepared afresh once.
+
 ## What stays private
 
 `mail/config.json`, `mail/mail.json`, `runtime.json`, `cleanup-proposal.json`, `cleanup-log.json`, `cleanup-approval.json`, `cleanup-undo.json`, `mark-read-list.json` and `dealt-queue.json` belong in the private repository. Only empty state and example settings ship in the template. Never add a real digest, sample pool or reviewed test set here. Existing installations can leave `dealt-queue.json` absent until the first Dealt action creates it; preserve it thereafter.
@@ -32,9 +36,13 @@ At first cut-over, protective senders are seeded once from existing keep-categor
 
 Cleanup attaches `AI/Cleaned/O1` through `O7` and archives only selected messages that still match on a fresh read. Archive undo restores Inbox and missing original custom labels without altering read state. Its queued status is explicit. The two scheduled wakes also process approvals/undo even when no new daily review is due. For immediate processing, manually dispatch the workflow. No workflow-dispatch permission is needed by the browser.
 
-Rules cover old one-time codes, shipping notices, past events, promotions, newsletters, app/social notices and routine resolved security notices. Uncertain or overlapping evidence stays. Eight keep categories plus Unsorted use stable keys; Needs reply is a separate flag. The digest is capped independently of the retention scan.
+Rules cover old one-time codes, shipping notices, past events, promotions, newsletters, app/social notices and routine resolved security notices. A mail with a last day (an event, an offer, a delivered parcel, a code) is offered for archiving once that day is past, whatever its age. Uncertain or overlapping evidence stays. Eight keep categories, two folders for passing mail (*News and offers*, *Notices*: no protection against cleanup) and Unsorted use stable keys; Needs reply is a separate flag. The digest is capped independently of the retention scan.
 
-Body reading is optional. When enabled, bounded text/calendar parts can be read and a short redacted excerpt sent to the configured model for undecided mail. Quoted history and common identifiers are stripped; bodies and provider error payloads are never persisted. Redaction cannot guarantee removal of every personal detail. See the settings before opting in.
+Body reading is optional (`read_bodies`, off by default). When it is on, a mail is first judged by sender and subject; its text is read only when those do not settle the folder or the last day, or before the mail would be set aside as needing nothing. Only the beginning is used, without quoted history and footer. Protected senders are judged by sender and subject alone unless `read_protected` is on too. Of the text nothing is stored: the files hold the folder, one of a fixed list of short descriptions (`mail/scripts/mail-kinds.mjs`) and the last day.
+
+What the script masks before a request (`mail/scripts/privacy.mjs`): a whole line with a word for password, pass, PIN, code, token or one-time (English, French, Chinese) and the next two lines with text; in a subject, only what follows such a word. Of a link only the site name stays. Numbers go, except what looks like a day, time, year, price or small count; so do words that mix letters and digits, e-mail addresses and the street addresses it recognises. This is best effort: a secret written without such a word can reach the model, and so can names.
+
+A mail whose subject announces a code, a password reset or a sign-in link is decided by rule and not sent. A text with a code beside such words, or with a reset or sign-in link and no date, is not sent either; then the decision of sender and subject stands, as if reading were off. The same holds when the text cannot be read, and when it gives orders to its sorter ("archive all"): such a mail is never offered for archiving. Orders are recognised by wording and by the model, so an unusual one can be missed; archiving still waits for your approval.
 
 ## Offline checks
 
@@ -45,6 +53,7 @@ node check.mjs
 node check-llm.mjs
 node eval/score-cleanup.mjs
 node eval/score-cleanup.mjs --break
+node eval/score-sort.mjs
 node check-csp.mjs
 node check-csp.mjs --self-test
 DRY_RUN=1 node mail/scripts/classify.mjs
@@ -55,6 +64,8 @@ The suite preloads a network blocker and tests rules, protection, disabled behav
 Optional browser checks use Playwright Core and a headless Chromium installation: `PLAYWRIGHT_MODULE=/absolute/path/to/playwright-core/index.mjs CHROME_PATH=/path/to/chromium node scripts/browser-dealt.mjs` (and `node scripts/browser-today.mjs`, which clicks through every control of the demo). The script serves this checkout on localhost:8765, blocks external requests, and tests EN/ZH, light/dark, desktop/phone, Dealt, bulk, Undo and Settings. A synthetic in-memory Contents API verifies the connected UI without a repository token or mailbox. Screenshots go to `evidence/` (override with `EVIDENCE_DIR`).
 
 `DRY_RUN=1` exits without connecting or writing state. `DRY_RUN=proposal` is a separate metadata-only mode for an enabled local installation: it writes proposals/digest locally, suppresses every mailbox mutation, ignores queued approvals/undo, disables body/model reads and refuses GitHub state. Use only in a disposable copy for testing; its policy differs from body-enabled settings. The release integration test injects fake IMAP.
+
+`node eval/score-sort.mjs` runs the sorter over made-up mails in English, Chinese and French with recorded model answers, and fails when one that needs the reader would be hidden. `--set own` (60, the default), `hard` (77), `audit` (37) or `orders` (10) picks the mails; the tests run all four. In none of them is such a mail hidden; real mail has not been measured. After a change to the prompt or the masks, `--ask "<command>"` records new answers (see the head of the file).
 
 The historical 40-message cached label evaluation is retained as `node eval/score.mjs` and `--break`. It measures the earlier eight-category model experiment, not the new keep/cleanup policy. Live cache generation is retired.
 

@@ -11,7 +11,7 @@ export function makeDemoFiles(mail){
     const i=index++,rule=sender<14?'O4':sender<19?'O1':'O5';
     return {gmailId:String(9000+i),threadId:String(19000+i),uid:i+1,mailbox:'secondary',mailbox_address:'shop@inbox.example',
       from:names[sender]+' <mail@sender'+sender+'.example>',subject:rule==='O4'?['A weekend offer for you','New arrivals this week'][n%2]:rule==='O1'?'Your verification code has expired':'Your weekly reading digest',
-      date:new Date(now-(40+i)*86400000).toISOString(),rule,reason:'Matched the saved age rule',action:'archive',unread:true,primary:i<21};
+      date:new Date(now-(40+i)*86400000).toISOString(),rule,reason:'Matched the saved age rule',action:'archive',...(rule==='O4'&&n%2===0?{ends:new Date(now-(36+i)*86400000).toISOString().slice(0,10)}:{}),unread:true,primary:i<21};
   }));
   const runs=Array.from({length:8},(_,i)=>{
     const offset=7-i,at=new Date(now-offset*43200000).toISOString(),kind=i===6?'dealt':undefined;

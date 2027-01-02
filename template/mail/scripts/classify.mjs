@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {settings} from './settings.mjs';
-import {emptyState,runCycle,markOverRead,seedProtection,recordInboxCounts} from './core.mjs';
+import {emptyState,runCycle,markOverRead,seedProtection,recordInboxCounts,memoryOf} from './core.mjs';
 import {connectMailbox} from './imap.mjs';
 import {scopeState,mergeState,scopeApproval,scopeDealt} from './mailboxes.mjs';
 
@@ -73,7 +73,7 @@ export async function main({root=ROOT,env=process.env,connect=connectMailbox,out
             const value=Reflect.get(target,key);return typeof value==='function'?value.bind(target):value;
           }});classify=null;
         }
-        const now=new Date(),evaluate=createEvaluator({config:c,mailbox,classify,now,diagnostics});
+        const now=new Date(),evaluate=createEvaluator({config:c,mailbox,classify,now,diagnostics,memory:memoryOf(state,c)});
         const args={config:c,state,mailbox,persist,approval:proposalOnly?null:scopeApproval(approval,initial.proposal,key),undoRequests:proposalOnly?[]:undoRequests,dealtRequests:proposalOnly?[]:scopeDealt(dealtRequests,key),force:proposalOnly||env.RUN_NOW==='1',backfill:env.BACKFILL==='1',evaluate,now,signal:stop.signal,deadline,clock};
         const digestDecisions=new Map(),slotEnd=clock()+Math.max(0,sortEnd-clock())/Math.max(1,keys.length-keys.indexOf(key));
         const result=await runCycle({...args,phase:'sort',digestDecisions,deadline:slotEnd});

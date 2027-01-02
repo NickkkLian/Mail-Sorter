@@ -2,7 +2,7 @@
 <html lang="en" data-suite-scale="fluid">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3zLLbLXBlNx34slDVnv9zr94g8i+6uj1q9Pt67qLNQo=' 'sha256-9Q4lbDxmkKa0OiSEdhM3shTqoTB8RwPSia5TbLdwrmM=' 'sha256-/46Bqio80s2CmyDlRf/EpQl8JTXxfme0gW3U/eVA6y4=' 'sha256-GqDQG5xKXTl0mnQBT4Dtja7iFCcTcw1cmWvFpZMhHlw='; connect-src https://api.github.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3zLLbLXBlNx34slDVnv9zr94g8i+6uj1q9Pt67qLNQo=' 'sha256-9Q4lbDxmkKa0OiSEdhM3shTqoTB8RwPSia5TbLdwrmM=' 'sha256-/46Bqio80s2CmyDlRf/EpQl8JTXxfme0gW3U/eVA6y4=' 'sha256-53cXvbrI1nGH3OtHGcJw3wkTov2JlLuGufeA1uxG25o='; connect-src https://api.github.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <script>/*zoom-unit*/(function(){try{if(!window.matchMedia||!matchMedia("(hover: hover) and (pointer: fine)").matches)return;var r=document.documentElement;function s(){if(outerWidth>0)r.style.setProperty("--win-w",outerWidth+"px")}s();["resize","load","pageshow"].forEach(function(e){addEventListener(e,s)})}catch(e){}})();</script>
 <script src="assets/settings-standard/core.js"></script>
 <script>/* appearance boot — runs before any stylesheet so the stored palette and light/dark apply on the first paint */(function(){try{var d=document.documentElement,L=window.localStorage,t=L.getItem(HubSettingsContract.preferenceKey("nl-theme")),s=L.getItem(HubSettingsContract.preferenceKey("nl-scheme"));if(s===null){var o=L.getItem(HubSettingsContract.preferenceKey("theme"))||L.getItem(HubSettingsContract.preferenceKey("qm-theme"));if(o==='dark'||o==='light')s=o;}if(t==='paper'||t==='ink')d.setAttribute('data-theme',t);if(s==='dark'||s==='light')d.setAttribute('data-scheme',s);}catch(e){}})();</script>
@@ -832,11 +832,11 @@ function loadErrorCard(){
      3. the label as it is — a category you add later keeps its own words rather than going blank.
    A mailbox sorted by an older generation of the classifier can carry keys this table does not know. The answer for
    that is label_en in your own config: it is yours to write, and it does not put your label names in a public file. */
-const CAT_ZH={people:'往来',finance:'钱款',official:'正式文件',travel:'出行',security:'账号',school:'学业',job:'求职',health:'健康',other:'未分组'};
+const CAT_ZH={people:'往来',finance:'钱款',official:'正式文件',travel:'出行',security:'账号',school:'学业',job:'求职',health:'健康',news:'资讯和促销',notice:'通知',other:'未分组'};
 const CAT_EN={
   action:'To do', job:'Jobs', school:'School', security:'Accounts', newsletter:'Newsletters',
   people:'People', official:'Official', health:'Health', work:'Work', finance:'Money', life:'Life', travel:'Travel', logistics:'Shipping',
-  account:'Accounts', promo:'Promotions', reading:'Reading', other:'Unsorted'};
+  account:'Accounts', promo:'Promotions', reading:'Reading', news:'News and offers', notice:'Notices', other:'Unsorted'};
 function catLabel(key){
   const cats=(CONF&&CONF.categories)||[]; const c=cats.find(x=>x.key===key);
   const label=c?c.label:key;
@@ -956,7 +956,7 @@ function renderList(){if(globalThis.Mailroom)Mailroom.renderSorted();}
 function makeDemo(){
   const now=new Date();now.setUTCHours(15,2,0,0);
   if(now.getTime()>Date.now())now.setUTCDate(now.getUTCDate()-1);
-  const folders=['people','finance','official','travel','security','school','job','health','other'];
+  const folders=['people','finance','official','travel','security','school','job','health','news','notice','other'];
   // [from, subject, folder, needs you, reason, Chinese reason]
   const examples=[
     ['Northwind Robotics <talent@northwind.example>','Interview for the Data Analyst position','job',true,'An interview time is waiting','面试时间待确认'],
@@ -990,7 +990,8 @@ const DEMO_MAIL=DEMO?makeDemo():null;
 const DEMO_CONF={enabled:true,keep_items:300,mark_dealt_read:true,second_mailbox_enabled:true,sort_schedule_utc:['15:00','22:00'],categories:[
   {key:'people',label:'People',label_zh:'往来'},{key:'finance',label:'Money',label_zh:'钱款'},{key:'official',label:'Official',label_zh:'正式文件'},
   {key:'travel',label:'Travel',label_zh:'出行'},{key:'security',label:'Accounts',label_zh:'账号'},{key:'school',label:'School',label_zh:'学业'},
-  {key:'job',label:'Jobs',label_zh:'求职'},{key:'health',label:'Health',label_zh:'健康'},{key:'other',label:'Unsorted',label_zh:'未分组'}]};
+  {key:'job',label:'Jobs',label_zh:'求职'},{key:'health',label:'Health',label_zh:'健康'},
+  {key:'news',label:'News and offers',label_zh:'资讯和促销'},{key:'notice',label:'Notices',label_zh:'通知'},{key:'other',label:'Unsorted',label_zh:'未分组'}]};
 
 /* ============ theme ============ */
 // Canonical Settings owns appearance and connection controls.
@@ -1032,6 +1033,6 @@ loadAll();
 <script src="assets/settings-adapter.js?v=7f7549618d54"></script>
 <script src="assets/save-status-bindings.js"></script>
 <script src="assets/settings-standard/panel.js?v=6158b37e29cb"></script>
-<script type="module" src="board/mailroom.mjs?v=553edc7cb31f"></script>
+<script type="module" src="board/mailroom.mjs?v=995e75328f88"></script>
 </body>
 </html>

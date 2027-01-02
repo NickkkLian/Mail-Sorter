@@ -99,7 +99,7 @@ test('released protected-mail classification and explicit Dealt cooperate withou
  const x=await setup(),cfg=settings({...config,read_bodies:true,protected:{senders:['notices@service.example']}});let calls=0;
  x.f.record.envelope.subject='Your order has been filled';
  x.mailbox.readBody=async()=>assert.fail('Protected mail body must stay unread');
- const diagnostics={},evaluate=createEvaluator({config:cfg,mailbox:x.mailbox,diagnostics,classify:async input=>{calls++;assert.equal(input.body,undefined);return {category:'finance',action:false,cleanup:'agree'};}});
+ const diagnostics={},evaluate=createEvaluator({config:cfg,mailbox:x.mailbox,diagnostics,classify:async input=>{calls++;assert.equal(input.text,undefined);return {category:'finance',kind:'receipt',action:false,ends:null,enough:true,orders:false};}});
  const verdict=await evaluate(await x.mailbox.get(id));assert.equal(verdict.category,'finance');assert.equal(verdict.rule,null);assert.equal(calls,1);
  assert(!x.f.flags.has('\\Seen'));assert(!x.f.record.labels.has('AI/Money'));
  await x.apply(cfg);assert(x.f.flags.has('\\Seen'));assert(x.f.record.labels.has('AI/Money'));

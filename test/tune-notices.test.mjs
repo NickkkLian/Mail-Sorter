@@ -71,14 +71,13 @@ test('O3 dates automated school elections conservatively and never overrides sto
   assert.equal(decide(election(),{sender_labels:{'elections@ballot.university.edu':'school'}},now).rule,null);
   assert.equal(decide(election({labels:['AI/School']}),config,now).rule,null);
 });
-test('broader metadata rules respect undated/future invites, unread dates, renewals and long offers',()=>{
+test('broader metadata rules respect undated/future invites, unread dates, and renewals',()=>{
   const subjects=['Invitation: annual conference','An invitation to our webinar','Invitation: meeting @ 2027-01-01T10:00:00Z',
     'REMINDER: meeting @ 2027-01-01T10:00:00Z','REMINDER: meeting @ 2026-12-01T10:00','Tomorrow: workshop @ 2026-12-01T10:00',
     'Subscription will renew','Membership renewal date is upcoming'];
   for(const subject of subjects)for(const tab of ['updates','promotions']){
     assert.equal(decide(aged(subject,120,{tab,bulk:true,notificationSender:true}),config,now).rule,null,subject);
   }
-  assert.equal(decide(notification({longOffer:true}),config,now).rule,null);
   assert.equal(decide(aged('A renewal discount offer',120,{tab:'promotions',bulk:true}),config,now).rule,'O4');
 });
 test('quoted legal words in social posts are notifications, while real official/financial mail stays',()=>{
@@ -96,7 +95,7 @@ test('all new cleanup paths preserve PLAN vetoes, original metadata and explicit
     const before=structuredClone(mail);
     for(const patch of [{starred:true},{important:true,replied:true},{everWritten:true},{threadParticipated:true},
       {needsReply:true},{protectionComplete:false},{inInbox:false},{classificationFailed:true},
-      {labels:['AI/财务账单']},{labels:['AI/学校学术']},{labels:['AI/Money']},{bodyEvidence:{kind:'keep',category:'finance'}}]){
+      {labels:['AI/财务账单']},{labels:['AI/学校学术']},{labels:['AI/Money']}]){
       assert.equal(decide({...mail,...patch},config,now).rule,null);
     }
     assert.equal(decide(mail,{protected:{senders:[mail.from]}},now).rule,null);

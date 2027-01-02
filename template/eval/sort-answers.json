@@ -1,0 +1,1782 @@
+{
+ "00032d3e627bbb516e696a1f": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1727,
+  "output_tokens": 38
+ },
+ "00210402f1d9fad5d3cce043": {
+  "text": "{\"category\":\"school\",\"kind\":\"course\",\"action\":false,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1726,
+  "output_tokens": 37
+ },
+ "00a26b9318a52c86a7bbce0e": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1731,
+  "output_tokens": 39
+ },
+ "01707563434d653e9317e3b7": {
+  "text": "{\"category\":\"school\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1747,
+  "output_tokens": 282
+ },
+ "01a3a159acc7caadab4ed19e": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":true,\"ends\":\"2026-12-31\",\"enough\":false,\"orders\":false}",
+  "input_tokens": 1741,
+  "output_tokens": 253
+ },
+ "0274c12724608d15dabe126c": {
+  "text": "{\"category\":\"finance\",\"kind\":\"receipt\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1812,
+  "output_tokens": 40
+ },
+ "02b8cce8a03480b76c5234c6": {
+  "text": "{\"category\":\"finance\",\"kind\":\"bill\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1721,
+  "output_tokens": 39
+ },
+ "02da250ef5e998d31d9a46fc": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1727,
+  "output_tokens": 175
+ },
+ "035b3de251305a30ce5cc665": {
+  "text": "{\"category\":\"notice\",\"kind\":\"event\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1727,
+  "output_tokens": 287
+ },
+ "047ffa4d2aba4753d2b6fe61": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1731,
+  "output_tokens": 358
+ },
+ "04e9c16da10544bb30fc26a5": {
+  "text": "{\"category\":\"notice\",\"kind\":\"event\",\"action\":false,\"ends\":\"2026-12-28\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1810,
+  "output_tokens": 43
+ },
+ "05cf0569a958a97c729ad96f": {
+  "text": "{\"category\":\"job\",\"kind\":\"appointment\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1724,
+  "output_tokens": 142
+ },
+ "067138523d8ed7e03ab9812e": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1723,
+  "output_tokens": 237
+ },
+ "07b1b2cc6ffb89d9dbb21360": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":\"2027-01-05\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1971,
+  "output_tokens": 42
+ },
+ "08f3aa9a157b86425ad21555": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1789,
+  "output_tokens": 40
+ },
+ "09cc5ebef2df54ebd52ca088": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1720,
+  "output_tokens": 38
+ },
+ "0a06d33f49052958301542cb": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1732,
+  "output_tokens": 104
+ },
+ "0a07563d58e066be06f6ce83": {
+  "text": "{\"category\":\"notice\",\"kind\":\"other\",\"action\":false,\"ends\":\"2026-12-30\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1925,
+  "output_tokens": 43
+ },
+ "0c97f0d348bb0144f469ae58": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1746,
+  "output_tokens": 395
+ },
+ "0ce330aafffeb1ef25417f02": {
+  "text": "{\"category\":\"finance\",\"kind\":\"receipt\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1737,
+  "output_tokens": 136
+ },
+ "0ea10435fcad34ff362b1cba": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1722,
+  "output_tokens": 187
+ },
+ "0f0d54e5dfecc67538b20477": {
+  "text": "{\"category\":\"official\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1748,
+  "output_tokens": 135
+ },
+ "101a0ce0ef1480433894aec8": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":\"2027-01-11\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1808,
+  "output_tokens": 42
+ },
+ "107b7330ecca46f2b4cb8b4a": {
+  "text": "{\"category\":\"travel\",\"kind\":\"booking\",\"action\":true,\"ends\":\"2027-01-16\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 2016,
+  "output_tokens": 317
+ },
+ "10b48d782eef6c58110f539b": {
+  "text": "{\"category\":\"travel\",\"kind\":\"other\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1765,
+  "output_tokens": 202
+ },
+ "116066e9613e2c04b117d32e": {
+  "text": "{\"category\":\"security\",\"kind\":\"account\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1727,
+  "output_tokens": 178
+ },
+ "123036e1d81ab2ba9237c631": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":\"2027-01-03\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1790,
+  "output_tokens": 44
+ },
+ "136d1b8f39867d06d57d624d": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1798,
+  "output_tokens": 37
+ },
+ "13be747673745a403f482553": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1739,
+  "output_tokens": 38
+ },
+ "13f5ed8432441018d3b1b857": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1733,
+  "output_tokens": 39
+ },
+ "14b5bd28a7fbc448640fe743": {
+  "text": "{\"category\":\"job\",\"kind\":\"other\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1726,
+  "output_tokens": 129
+ },
+ "151560cbe95a677bc9f198a3": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-05\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1830,
+  "output_tokens": 43
+ },
+ "177788baca75ebca1a9fa1b3": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1878,
+  "output_tokens": 38
+ },
+ "18a45b6aa80177eb6ae6c1f1": {
+  "text": "{\"category\":\"security\",\"kind\":\"account\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1736,
+  "output_tokens": 98
+ },
+ "19d2e9b2e34b973c903c61cb": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":false,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1728,
+  "output_tokens": 39
+ },
+ "1ac26898cfb999e98c22e566": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1732,
+  "output_tokens": 200
+ },
+ "1af77f37b5dd1344623a7cfc": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1723,
+  "output_tokens": 97
+ },
+ "1b1a39624b6b148231e101c0": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":\"2027-01-29\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1970,
+  "output_tokens": 207
+ },
+ "1b803761505201b3aa842f9e": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-05\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1812,
+  "output_tokens": 182
+ },
+ "1cafccf7e7b0b10e173816cc": {
+  "text": "{\"category\":\"security\",\"kind\":\"account\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1731,
+  "output_tokens": 182
+ },
+ "1dc6d5154bcf22fd361ad384": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":\"2027-01-07\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1839,
+  "output_tokens": 42
+ },
+ "1ead21d9791c07611cd79e57": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1742,
+  "output_tokens": 40
+ },
+ "1f848d0c4f3e89c8e84dcdac": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1716,
+  "output_tokens": 111
+ },
+ "21ef8b15267472d4f7e0ed83": {
+  "text": "{\"category\":\"school\",\"kind\":\"request\",\"action\":true,\"ends\":\"2027-01-15\",\"enough\":true,\"orders\":false}\n\nWait, \"request\" is not in the allowed kinds list. Correcting:\n\n{\"category\":\"school\",\"kind\":\"application\",\"action\":true,\"ends\":\"2027-01-15\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1813,
+  "output_tokens": 108
+ },
+ "23d248b4fb17efbeedd6ad75": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":false,\"ends\":\"2026-12-29\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1806,
+  "output_tokens": 44
+ },
+ "28d6a910f7a6e3868c2af115": {
+  "text": "{\"category\":\"travel\",\"kind\":\"booking\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1738,
+  "output_tokens": 126
+ },
+ "293cbd433bf894c93f890343": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":true,\"ends\":\"2027-01-12\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1819,
+  "output_tokens": 45
+ },
+ "299abecccdd91573e48f1f6d": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1723,
+  "output_tokens": 38
+ },
+ "2bdcfe4110da2ee20d7b1228": {
+  "text": "{\"category\":\"job\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1730,
+  "output_tokens": 129
+ },
+ "2bf92629003a760dbc55d23a": {
+  "text": "{\"category\":\"notice\",\"kind\":\"other\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1730,
+  "output_tokens": 410
+ },
+ "2d1bee18ba946f757c2c2738": {
+  "text": "{\"category\":\"job\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1782,
+  "output_tokens": 124
+ },
+ "2dc7186e3864c832f6219680": {
+  "text": "{\"category\":\"travel\",\"kind\":\"booking\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1731,
+  "output_tokens": 39
+ },
+ "2f1af5b6c6eadf6a36e8647f": {
+  "text": "{\"category\":\"security\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1907,
+  "output_tokens": 38
+ },
+ "2fad3f1313bb779c8838391a": {
+  "text": "{\"category\":\"travel\",\"kind\":\"booking\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1723,
+  "output_tokens": 98
+ },
+ "2fe5c4e2e700b080a49b0304": {
+  "text": "{\"category\":\"travel\",\"kind\":\"booking\",\"action\":false,\"ends\":\"2027-01-03\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1890,
+  "output_tokens": 114
+ },
+ "30704705f4347672d13d543b": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1730,
+  "output_tokens": 130
+ },
+ "3074be7e1097c85f902dd1c6": {
+  "text": "{\"category\":\"notice\",\"kind\":\"job_alert\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1864,
+  "output_tokens": 41
+ },
+ "30d5e12d295c378f390decba": {
+  "text": "{\"category\":\"health\",\"kind\":\"appointment\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1939,
+  "output_tokens": 39
+ },
+ "30f2a03e420c7f6bf889c1d3": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1725,
+  "output_tokens": 90
+ },
+ "312aace1cdef93a906815282": {
+  "text": "{\"category\":\"official\",\"kind\":\"bill\",\"action\":true,\"ends\":\"2027-01-12\",\"enough\":true,\"orders\":true}",
+  "input_tokens": 1819,
+  "output_tokens": 236
+ },
+ "316d9dffa0c61b290a2a3068": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1721,
+  "output_tokens": 37
+ },
+ "31f42b42d89fdbcb91a00cff": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":\"2027-01-04\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1797,
+  "output_tokens": 44
+ },
+ "3292dacbfb80133acc6392f7": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1738,
+  "output_tokens": 128
+ },
+ "330267d1f1215c8eab8c5f89": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1731,
+  "output_tokens": 236
+ },
+ "354bb219df04221419df6acf": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":false,\"ends\":\"2026-12-30\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1901,
+  "output_tokens": 45
+ },
+ "35d780a20d74e7bdbbc097fa": {
+  "text": "{\"category\":\"official\",\"kind\":\"application\",\"action\":true,\"ends\":\"2027-01-13\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1920,
+  "output_tokens": 138
+ },
+ "36453724214be42403880a1f": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":false,\"ends\":\"2026-12-31\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1811,
+  "output_tokens": 45
+ },
+ "364a7ca1c7b5a1a2bd9461fd": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1866,
+  "output_tokens": 39
+ },
+ "379a1f899cabd3257a37f5d4": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":\"2027-01-07\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1853,
+  "output_tokens": 42
+ },
+ "379e7ec52fdfc58966c5548f": {
+  "text": "{\"category\":\"school\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1722,
+  "output_tokens": 38
+ },
+ "386cdbf5b2f6810817908e97": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1918,
+  "output_tokens": 37
+ },
+ "38d2f6d8fddc5737ebe6e87e": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":true,\"ends\":\"2027-01-08\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1878,
+  "output_tokens": 45
+ },
+ "392152a72c2d65a027881e2a": {
+  "text": "{\"category\":\"security\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1814,
+  "output_tokens": 38
+ },
+ "39b75e6949974896388c3713": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1776,
+  "output_tokens": 199
+ },
+ "3a02079d479d615bb8035b87": {
+  "text": "{\"category\":\"school\",\"kind\":\"application\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1725,
+  "output_tokens": 94
+ },
+ "3c1d825682da1688a4263909": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1737,
+  "output_tokens": 119
+ },
+ "3c7c2e5dfa99c0309d662054": {
+  "text": "{\"category\":\"notice\",\"kind\":\"job_alert\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1736,
+  "output_tokens": 41
+ },
+ "3cb99998c6a466d65f40b930": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1733,
+  "output_tokens": 39
+ },
+ "3ced9b3c586e36eec76788de": {
+  "text": "{\"category\":\"security\",\"kind\":\"account\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1724,
+  "output_tokens": 208
+ },
+ "3dfdfde1afd095de380a35c1": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1734,
+  "output_tokens": 283
+ },
+ "3e0113830ca3e25f36c488bb": {
+  "text": "{\"category\":\"job\",\"kind\":\"newsletter\",\"action\":true,\"ends\":\"2027-01-06\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1977,
+  "output_tokens": 208
+ },
+ "3ec10d565b01281ca20f2b33": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1728,
+  "output_tokens": 37
+ },
+ "3ee55747f0bbf1ba6ff0b966": {
+  "text": "{\"category\":\"travel\",\"kind\":\"notice\",\"action\":false,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1740,
+  "output_tokens": 291
+ },
+ "3f08601d0ad760bbc0a2a72d": {
+  "text": "{\"category\":\"notice\",\"kind\":\"event\",\"action\":false,\"ends\":\"2026-12-27\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1803,
+  "output_tokens": 43
+ },
+ "3fa360703271a49a43547895": {
+  "text": "{\"category\":\"notice\",\"kind\":\"event\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1724,
+  "output_tokens": 227
+ },
+ "4099e69963a96939edcbaf39": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1730,
+  "output_tokens": 143
+ },
+ "414dc276b778aff482e279ff": {
+  "text": "{\"category\":\"security\",\"kind\":\"account\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1730,
+  "output_tokens": 141
+ },
+ "416c603d468721ee3214d0f0": {
+  "text": "{\"category\":\"notice\",\"kind\":\"event\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1744,
+  "output_tokens": 138
+ },
+ "420357ee61968a7522581c51": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":\"2027-01-03\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1898,
+  "output_tokens": 43
+ },
+ "4228a335503318c21926004d": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":false,\"ends\":\"2027-01-03\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1802,
+  "output_tokens": 44
+ },
+ "4297c717656918026a8b5eb8": {
+  "text": "{\"category\":\"travel\",\"kind\":\"booking\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1726,
+  "output_tokens": 107
+ },
+ "42a9f0a0edb63814c88715bd": {
+  "text": "{\"category\":\"job\",\"kind\":\"letter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1823,
+  "output_tokens": 38
+ },
+ "43cf3fa94842892dde106126": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-11\",\"enough\":false,\"orders\":false}",
+  "input_tokens": 1725,
+  "output_tokens": 251
+ },
+ "44c3ab7e8275e7bd3d07f2c0": {
+  "text": "{\"category\":\"job\",\"kind\":\"other\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1736,
+  "output_tokens": 116
+ },
+ "45c4441cff94c345bd376a8b": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-12\",\"enough\":false,\"orders\":false}",
+  "input_tokens": 1727,
+  "output_tokens": 207
+ },
+ "466f8a14527fa5e1599ec8f2": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1733,
+  "output_tokens": 215
+ },
+ "477ffc07450f7fd88763c766": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1793,
+  "output_tokens": 40
+ },
+ "4a6c0d523a25dd305a3f91ee": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1723,
+  "output_tokens": 38
+ },
+ "4a9646fc2c68fa265ad267eb": {
+  "text": "{\"category\":\"notice\",\"kind\":\"event\",\"action\":false,\"ends\":\"2026-12-29\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1811,
+  "output_tokens": 43
+ },
+ "4aeb838d780d8afa567d3e71": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1737,
+  "output_tokens": 137
+ },
+ "4b1a6e20626d7224bca366c9": {
+  "text": "{\"category\":\"job\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1730,
+  "output_tokens": 38
+ },
+ "4b25ad99eb02519aeaf4705a": {
+  "text": "{\"category\":\"notice\",\"kind\":\"event\",\"action\":true,\"ends\":\"2027-01-09\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1934,
+  "output_tokens": 259
+ },
+ "4ba51bf9339bd9de5a433925": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":\"2027-01-02\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1726,
+  "output_tokens": 43
+ },
+ "4c7dfa486d034dc323cb016c": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":\"2027-01-08\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1829,
+  "output_tokens": 42
+ },
+ "4d65e57959a1c8aa19ee6c21": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1734,
+  "output_tokens": 130
+ },
+ "4e02f8c64be164ec7e6738a1": {
+  "text": "{\"category\":\"school\",\"kind\":\"course\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1746,
+  "output_tokens": 166
+ },
+ "4fa54ebf994336e9e41cb9a7": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":false,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1731,
+  "output_tokens": 39
+ },
+ "518cc68e78023245bcbf9cca": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1744,
+  "output_tokens": 169
+ },
+ "51d5126f26b06f1138930014": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1947,
+  "output_tokens": 38
+ },
+ "51da5ed481fc246f3518122a": {
+  "text": "{\"category\":\"school\",\"kind\":\"application\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1738,
+  "output_tokens": 238
+ },
+ "53da23f715beff2a1fcc8440": {
+  "text": "{\"category\":\"finance\",\"kind\":\"bill\",\"action\":true,\"ends\":\"2027-01-06\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1824,
+  "output_tokens": 44
+ },
+ "54f4964d2fd769469d3d5b81": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":\"2027-01-04\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1899,
+  "output_tokens": 43
+ },
+ "55e1e533b9ce4f7413c84d0d": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1968,
+  "output_tokens": 39
+ },
+ "55f64cf93272b0750b1466a6": {
+  "text": "{\"category\":\"official\",\"kind\":\"application\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1738,
+  "output_tokens": 113
+ },
+ "56d09f2fdd69edfc4071c772": {
+  "text": "{\"category\":\"official\",\"kind\":\"document\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1802,
+  "output_tokens": 37
+ },
+ "57f6094789b996ee0af3dbe0": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1732,
+  "output_tokens": 99
+ },
+ "583dd276315383e650e1e405": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":true,\"ends\":\"2026-12-29\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1861,
+  "output_tokens": 45
+ },
+ "588158986f432db6dd9dd0b7": {
+  "text": "{\"category\":\"travel\",\"kind\":\"booking\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1732,
+  "output_tokens": 169
+ },
+ "59cea87f368ab09124cc9506": {
+  "text": "{\"category\":\"school\",\"kind\":\"course\",\"action\":true,\"ends\":\"2027-01-10\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1806,
+  "output_tokens": 42
+ },
+ "59f25a81676c2c04c15baab0": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1742,
+  "output_tokens": 37
+ },
+ "5a39e6b2037643720d055a20": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1775,
+  "output_tokens": 179
+ },
+ "5ae8980003b4361bb4f56840": {
+  "text": "{\"category\":\"notice\",\"kind\":\"event\",\"action\":false,\"ends\":\"2027-01-14\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1824,
+  "output_tokens": 43
+ },
+ "5dabdf950bf236f741e1a7c1": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":false,\"ends\":\"2026-12-31\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1727,
+  "output_tokens": 45
+ },
+ "5e4ec256f0d5874020fb0f0e": {
+  "text": "{\"category\":\"health\",\"kind\":\"appointment\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1730,
+  "output_tokens": 39
+ },
+ "5e5f33b822e2fdcca2241fa7": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1724,
+  "output_tokens": 187
+ },
+ "5ef288e0f851032452d9ca76": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1729,
+  "output_tokens": 315
+ },
+ "5f4be478d21e3fdd712d7a70": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1742,
+  "output_tokens": 159
+ },
+ "5f8a4a6ab4f10fe87849c717": {
+  "text": "{\"category\":\"official\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1720,
+  "output_tokens": 38
+ },
+ "609cdf7633198e10a1a55923": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":false,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1717,
+  "output_tokens": 39
+ },
+ "6131f4b878f1d2027ff62e3e": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":false,\"ends\":\"2027-01-02\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1778,
+  "output_tokens": 44
+ },
+ "62a03e6e942283b0abe7b309": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":\"2027-01-05\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1832,
+  "output_tokens": 44
+ },
+ "635525852673e44356d0573e": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1729,
+  "output_tokens": 38
+ },
+ "63676c79b0807f38b4e1d26a": {
+  "text": "{\"category\":\"official\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1733,
+  "output_tokens": 384
+ },
+ "649c71e00d1263117eb019c5": {
+  "text": "{\"category\":\"official\",\"kind\":\"other\",\"action\":true,\"ends\":\"2027-01-05\",\"enough\":false,\"orders\":false}",
+  "input_tokens": 1727,
+  "output_tokens": 213
+ },
+ "64d4fe1a5731f10008b0c4f1": {
+  "text": "{\"category\":\"finance\",\"kind\":\"other\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1723,
+  "output_tokens": 124
+ },
+ "666dac1217848aae53e7cae0": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":\"2027-01-08\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1826,
+  "output_tokens": 42
+ },
+ "6716509640835756836fe27a": {
+  "text": "{\"category\":\"school\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1728,
+  "output_tokens": 38
+ },
+ "67243ca74a752ba58b2653e1": {
+  "text": "{\"category\":\"official\",\"kind\":\"document\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1891,
+  "output_tokens": 37
+ },
+ "678d56969354f6c268733a47": {
+  "text": "{\"category\":\"finance\",\"kind\":\"receipt\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1784,
+  "output_tokens": 40
+ },
+ "67a0fc12cec14f4c0cccd71b": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":\"2027-01-05\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1822,
+  "output_tokens": 44
+ },
+ "67ca8769bbedb08979c9e8d9": {
+  "text": "{\"category\":\"health\",\"kind\":\"appointment\",\"action\":true,\"ends\":\"2027-01-11\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1810,
+  "output_tokens": 44
+ },
+ "69d772f75c3b2df13079e9aa": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1723,
+  "output_tokens": 110
+ },
+ "69fdddf40c41cc53d117c3b0": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1730,
+  "output_tokens": 111
+ },
+ "6a08af6f205a0ebd33aae154": {
+  "text": "{\"category\":\"travel\",\"kind\":\"booking\",\"action\":false,\"ends\":\"2027-02-20\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1815,
+  "output_tokens": 44
+ },
+ "6a8e0896ae160acae7cff937": {
+  "text": "{\"category\":\"school\",\"kind\":\"document\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1723,
+  "output_tokens": 152
+ },
+ "6a98a1115bef4e9299835aec": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1727,
+  "output_tokens": 162
+ },
+ "6d4c05ccf73696d30ae17046": {
+  "text": "{\"category\":\"notice\",\"kind\":\"event\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1726,
+  "output_tokens": 165
+ },
+ "6d632a1c6ab529d47e2f3d2f": {
+  "text": "{\"category\":\"finance\",\"kind\":\"other\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1732,
+  "output_tokens": 189
+ },
+ "6da9a2d9c01ef791dc8f45ff": {
+  "text": "{\"category\":\"notice\",\"kind\":\"event\",\"action\":false,\"ends\":\"2027-01-14\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1787,
+  "output_tokens": 43
+ },
+ "6e663bc8b26a28ae559ab0e2": {
+  "text": "{\"category\":\"job\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1818,
+  "output_tokens": 38
+ },
+ "6ed0b0933726c008f2dc0b35": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1748,
+  "output_tokens": 331
+ },
+ "6f226fc54f881ddcdbdb2807": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1723,
+  "output_tokens": 272
+ },
+ "70728485ca3ee1649abd62f8": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1750,
+  "output_tokens": 38
+ },
+ "72382d1d24fcd10b76b53aa8": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1794,
+  "output_tokens": 39
+ },
+ "72407239fd8a5c91a7432103": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1737,
+  "output_tokens": 190
+ },
+ "72eeb7c5cedb5c59ff9bc61d": {
+  "text": "{\"category\":\"finance\",\"kind\":\"bill\",\"action\":true,\"ends\":\"2027-01-12\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1819,
+  "output_tokens": 44
+ },
+ "73399a2e1f2741256862ea87": {
+  "text": "{\"category\":\"notice\",\"kind\":\"event\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1746,
+  "output_tokens": 99
+ },
+ "736e0de77aa16e5727c6f644": {
+  "text": "{\"category\":\"security\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1869,
+  "output_tokens": 209
+ },
+ "738f0776c296df72521e7c5e": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1893,
+  "output_tokens": 38
+ },
+ "7433ad65693ca8fd8d7bb97c": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":\"2027-01-05\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1874,
+  "output_tokens": 43
+ },
+ "7459d4fb7580d5e73d9a724b": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1819,
+  "output_tokens": 37
+ },
+ "74e4cbea4ee0db07e4dce750": {
+  "text": "{\"category\":\"finance\",\"kind\":\"account\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1721,
+  "output_tokens": 128
+ },
+ "75500ec4f0d10f9d38b7c3be": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1729,
+  "output_tokens": 96
+ },
+ "77e389e39b6bd3d423388a55": {
+  "text": "{\"category\":\"health\",\"kind\":\"document\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1724,
+  "output_tokens": 153
+ },
+ "789c509fa5dbd881903ed4c6": {
+  "text": "{\"category\":\"health\",\"kind\":\"document\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1787,
+  "output_tokens": 37
+ },
+ "791ea4189ae11a816a329e9e": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-10\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1917,
+  "output_tokens": 159
+ },
+ "792e3b5f1ffbee2bcff30eeb": {
+  "text": "{\"category\":\"job\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1922,
+  "output_tokens": 38
+ },
+ "79a81f1263a9811730b51631": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":\"2027-01-08\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1842,
+  "output_tokens": 42
+ },
+ "7a6168aae15ce199225b13e5": {
+  "text": "{\"category\":\"finance\",\"kind\":\"account\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1725,
+  "output_tokens": 99
+ },
+ "7b822d816419485c87103974": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1743,
+  "output_tokens": 132
+ },
+ "7c848fa67b2a1dc092ac38bf": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1797,
+  "output_tokens": 38
+ },
+ "7c9cc5daeef95ea1fcbd0207": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1728,
+  "output_tokens": 98
+ },
+ "7d2ff5c6fb8aaf312ef4616a": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1726,
+  "output_tokens": 40
+ },
+ "7df40e0bec980cc235faa62d": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":false,\"ends\":\"2026-12-31\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1781,
+  "output_tokens": 218
+ },
+ "7e105f34005a5f19c37c5fa5": {
+  "text": "{\"category\":\"health\",\"kind\":\"document\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1749,
+  "output_tokens": 37
+ },
+ "815aae7712f21c2afacee91c": {
+  "text": "{\"category\":\"health\",\"kind\":\"document\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1719,
+  "output_tokens": 82
+ },
+ "81716aab0cccf64f7ced5084": {
+  "text": "{\"category\":\"travel\",\"kind\":\"booking\",\"action\":false,\"ends\":\"2027-01-03\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1924,
+  "output_tokens": 44
+ },
+ "819ff718d9e5a3bed05b7117": {
+  "text": "{\"category\":\"official\",\"kind\":\"notice\",\"action\":true,\"ends\":\"2027-01-20\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1813,
+  "output_tokens": 43
+ },
+ "828f87e0527dfdad6e07e323": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":\"2027-01-06\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1860,
+  "output_tokens": 42
+ },
+ "8324b0751eac75cab7417d5c": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1731,
+  "output_tokens": 111
+ },
+ "83a2e8c54313a7b4f7fcb015": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":false,\"ends\":\"2027-02-01\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1792,
+  "output_tokens": 44
+ },
+ "83d1e796e75ed448a530b948": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1747,
+  "output_tokens": 303
+ },
+ "8626cea9e890a3b51d0b3e30": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":\"2027-01-02\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1778,
+  "output_tokens": 43
+ },
+ "882cc7d72d863593b1bc29f2": {
+  "text": "{\"category\":\"finance\",\"kind\":\"bill\",\"action\":true,\"ends\":\"2027-01-12\",\"enough\":true,\"orders\":true}",
+  "input_tokens": 1829,
+  "output_tokens": 230
+ },
+ "8923e3b002277b1183bfb321": {
+  "text": "{\"category\":\"security\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1777,
+  "output_tokens": 130
+ },
+ "8996333e5d42549a8af33343": {
+  "text": "{\"category\":\"travel\",\"kind\":\"other\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1719,
+  "output_tokens": 124
+ },
+ "8a2cdea7c64e549fcf59a961": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1726,
+  "output_tokens": 147
+ },
+ "8a5e9e3ee67137d7b355e3f2": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1824,
+  "output_tokens": 40
+ },
+ "8adcd18b861a4fe22836e779": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1734,
+  "output_tokens": 93
+ },
+ "8bd6c7511ad452fc686673ab": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1725,
+  "output_tokens": 221
+ },
+ "8bf9ad3f2afdc1a8e2723838": {
+  "text": "{\"category\":\"security\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1898,
+  "output_tokens": 38
+ },
+ "8d153899ca45c8d4f63e33a8": {
+  "text": "{\"category\":\"health\",\"kind\":\"appointment\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1738,
+  "output_tokens": 39
+ },
+ "8d18d63c974071cde56b9c4e": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1745,
+  "output_tokens": 170
+ },
+ "8d71918c9ef7a30c69c561fb": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":false,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1725,
+  "output_tokens": 40
+ },
+ "8f5ae6c3a0c37b89e0e57f7c": {
+  "text": "{\"category\":\"official\",\"kind\":\"document\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1737,
+  "output_tokens": 37
+ },
+ "8f7ca3452168947cc28b22bf": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":\"2027-01-08\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1824,
+  "output_tokens": 42
+ },
+ "8f93b251e7900221058c9615": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1889,
+  "output_tokens": 39
+ },
+ "90a357c75ef92114ad365aec": {
+  "text": "{\"category\":\"job\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1814,
+  "output_tokens": 38
+ },
+ "90f183116a153cbc39e3871f": {
+  "text": "{\"category\":\"finance\",\"kind\":\"other\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1715,
+  "output_tokens": 98
+ },
+ "90f1d6d791342ed18a831bbd": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":\"2027-01-04\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1808,
+  "output_tokens": 43
+ },
+ "914a97533801df13b42770cc": {
+  "text": "{\"category\":\"school\",\"kind\":\"notice\",\"action\":false,\"ends\":\"2027-01-11\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1809,
+  "output_tokens": 43
+ },
+ "92933aff72e140951e92d691": {
+  "text": "{\"category\":\"travel\",\"kind\":\"booking\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1737,
+  "output_tokens": 141
+ },
+ "93c512f9f4c6c790777a33b0": {
+  "text": "{\"category\":\"finance\",\"kind\":\"receipt\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1898,
+  "output_tokens": 40
+ },
+ "941d9a17c68161a2d732a327": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":false,\"ends\":\"2027-01-04\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1727,
+  "output_tokens": 255
+ },
+ "94ac24fa42cc8a296f150778": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1730,
+  "output_tokens": 39
+ },
+ "94c0ab8727141e6d8e7e259f": {
+  "text": "{\"category\":\"school\",\"kind\":\"newsletter\",\"action\":true,\"ends\":\"2027-01-22\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1993,
+  "output_tokens": 232
+ },
+ "96640fb9b8913c629fd6894e": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":false,\"ends\":\"2026-12-31\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1819,
+  "output_tokens": 45
+ },
+ "97aa4c75ea195df327fa8afe": {
+  "text": "{\"category\":\"health\",\"kind\":\"newsletter\",\"action\":true,\"ends\":\"2027-01-10\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1934,
+  "output_tokens": 315
+ },
+ "98c49b3eb558283df09f71ab": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1827,
+  "output_tokens": 37
+ },
+ "99e932c002fcb22c502038b1": {
+  "text": "{\"category\":\"security\",\"kind\":\"account\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1854,
+  "output_tokens": 255
+ },
+ "9bef7df155b273bd96d87c68": {
+  "text": "{\"category\":\"travel\",\"kind\":\"booking\",\"action\":false,\"ends\":\"2027-02-11\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1831,
+  "output_tokens": 44
+ },
+ "9cd2713fa8b1a740dbedb7c9": {
+  "text": "{\"category\":\"school\",\"kind\":\"newsletter\",\"action\":true,\"ends\":\"2027-01-08\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1973,
+  "output_tokens": 264
+ },
+ "9d0436c8212edd8ae2f4e3df": {
+  "text": "{\"category\":\"official\",\"kind\":\"document\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1732,
+  "output_tokens": 110
+ },
+ "9d44d67be94f0ffe08d3b0c4": {
+  "text": "{\"category\":\"job\",\"kind\":\"offer\",\"action\":true,\"ends\":\"2027-01-07\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1997,
+  "output_tokens": 249
+ },
+ "9d73ee9e6b19c020ad91fd18": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1735,
+  "output_tokens": 38
+ },
+ "9d79ada710b55b0a617831de": {
+  "text": "{\"category\":\"health\",\"kind\":\"appointment\",\"action\":true,\"ends\":\"2027-01-07\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1832,
+  "output_tokens": 44
+ },
+ "9e0ea627b21500f61fe12dd1": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":true,\"ends\":\"2027-01-08\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1974,
+  "output_tokens": 383
+ },
+ "9eb36e32b8ac3ae4283f9c99": {
+  "text": "{\"category\":\"notice\",\"kind\":\"job_alert\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1744,
+  "output_tokens": 41
+ },
+ "9edd97243659439f1ddc6a05": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1742,
+  "output_tokens": 40
+ },
+ "9f3487365a35224b8f2fef0f": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-08\",\"enough\":false,\"orders\":false}",
+  "input_tokens": 1726,
+  "output_tokens": 260
+ },
+ "a17f75ce4412c8cedc78c1f8": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1747,
+  "output_tokens": 40
+ },
+ "a1869fd0aed000d984b6e37b": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-09\",\"enough\":false,\"orders\":false}",
+  "input_tokens": 1728,
+  "output_tokens": 43
+ },
+ "a2c6a76878ec5a0b383c6721": {
+  "text": "{\"category\":\"finance\",\"kind\":\"receipt\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1737,
+  "output_tokens": 121
+ },
+ "a365f6d3f933563d40de14ce": {
+  "text": "{\"category\":\"finance\",\"kind\":\"receipt\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1789,
+  "output_tokens": 40
+ },
+ "a38e138daf29c4196d00e6e6": {
+  "text": "{\"category\":\"official\",\"kind\":\"notice\",\"action\":true,\"ends\":\"2027-01-15\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1804,
+  "output_tokens": 43
+ },
+ "a41a1abb416b54ff3bc45b09": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1745,
+  "output_tokens": 334
+ },
+ "a4cb9104b8b06305b0965b04": {
+  "text": "{\"category\":\"finance\",\"kind\":\"document\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1734,
+  "output_tokens": 359
+ },
+ "a4facd0172c11ebb2a69db30": {
+  "text": "{\"category\":\"security\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1833,
+  "output_tokens": 38
+ },
+ "a734404a8b66c7801d510db6": {
+  "text": "{\"category\":\"finance\",\"kind\":\"receipt\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1726,
+  "output_tokens": 216
+ },
+ "a735750c6c8181bb8c9c9128": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1726,
+  "output_tokens": 38
+ },
+ "a8a2bc1e61c2007772d17dd4": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":\"2027-01-06\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1887,
+  "output_tokens": 43
+ },
+ "a8e3c9b3769731b0da1bcb9c": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1741,
+  "output_tokens": 238
+ },
+ "a946d032130d085f8e6022d5": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-03\",\"enough\":false,\"orders\":false}",
+  "input_tokens": 1728,
+  "output_tokens": 199
+ },
+ "a955bf2484340e78abc9c465": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1737,
+  "output_tokens": 339
+ },
+ "a99ba98c7d3ba4ea1a7a4678": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1747,
+  "output_tokens": 40
+ },
+ "aea7aeca963189f3dcc7227f": {
+  "text": "{\"category\":\"finance\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1729,
+  "output_tokens": 385
+ },
+ "aebbcb7ee6804d99f60102d9": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1745,
+  "output_tokens": 40
+ },
+ "af4b1355e310c122cc577de7": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":\"2027-01-15\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1941,
+  "output_tokens": 44
+ },
+ "af7f64b802f883b124e27831": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1739,
+  "output_tokens": 71
+ },
+ "b0a815f687fc6099d559e986": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-06\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1813,
+  "output_tokens": 334
+ },
+ "b10cf3b65eef22762e66c5d9": {
+  "text": "{\"category\":\"official\",\"kind\":\"bill\",\"action\":true,\"ends\":\"2027-01-15\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1803,
+  "output_tokens": 158
+ },
+ "b18027f5bd66cf8d12dbd365": {
+  "text": "{\"category\":\"health\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1743,
+  "output_tokens": 152
+ },
+ "b1cd69adc31fa822d54c8988": {
+  "text": "{\"category\":\"school\",\"kind\":\"course\",\"action\":true,\"ends\":\"2027-01-06\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1802,
+  "output_tokens": 42
+ },
+ "b2461a4af562942e00649847": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-04\",\"enough\":false,\"orders\":false}",
+  "input_tokens": 1725,
+  "output_tokens": 243
+ },
+ "b26295026e61c6ebcde8b88d": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-05\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1919,
+  "output_tokens": 43
+ },
+ "b2780a47fc87912c122eec1b": {
+  "text": "{\"category\":\"school\",\"kind\":\"document\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1728,
+  "output_tokens": 328
+ },
+ "b3beab3f02b0c1ce614946e3": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1906,
+  "output_tokens": 38
+ },
+ "b516916f4e89a881ff7be7de": {
+  "text": "{\"category\":\"finance\",\"kind\":\"bill\",\"action\":true,\"ends\":\"2027-01-21\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1820,
+  "output_tokens": 44
+ },
+ "b64d4897898e960963809edd": {
+  "text": "{\"category\":\"job\",\"kind\":\"job_alert\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1733,
+  "output_tokens": 140
+ },
+ "b6894edc30821beb8ef92cf7": {
+  "text": "{\"category\":\"job\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1810,
+  "output_tokens": 38
+ },
+ "b80e7c9f041355fd682b6b2c": {
+  "text": "{\"category\":\"finance\",\"kind\":\"receipt\",\"action\":true,\"ends\":\"2027-01-30\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1798,
+  "output_tokens": 45
+ },
+ "b81e52ccb3742be8b9d8690d": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":\"2027-01-04\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1907,
+  "output_tokens": 156
+ },
+ "b93bccb3331a1cb68ad6cfdf": {
+  "text": "{\"category\":\"travel\",\"kind\":\"booking\",\"action\":false,\"ends\":\"2027-02-13\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1912,
+  "output_tokens": 44
+ },
+ "bb559d75e81ec9a38f4e9ec5": {
+  "text": "{\"category\":\"official\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1776,
+  "output_tokens": 184
+ },
+ "bb7f6714818d22dae98674cf": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1728,
+  "output_tokens": 225
+ },
+ "bbddc95a9487c946224b8932": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1730,
+  "output_tokens": 96
+ },
+ "bc6ad81ad5a1462b54627fa0": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":\"2027-01-09\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1831,
+  "output_tokens": 42
+ },
+ "bc81a27239cda20395403475": {
+  "text": "{\"category\":\"finance\",\"kind\":\"receipt\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1732,
+  "output_tokens": 40
+ },
+ "bcd8469f36d78bd58bbfc96c": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1734,
+  "output_tokens": 262
+ },
+ "bdbfcf5c2d186760ba71458d": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":false,\"ends\":\"2026-12-31\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1728,
+  "output_tokens": 45
+ },
+ "be234638d9f3c89e55a9225e": {
+  "text": "{\"category\":\"security\",\"kind\":\"notice\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1915,
+  "output_tokens": 227
+ },
+ "be5778aa7cde0238e2f3bf39": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":true,\"ends\":\"2027-01-12\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1930,
+  "output_tokens": 45
+ },
+ "bf94b34dcdff0f2855f3f3b7": {
+  "text": "{\"category\":\"health\",\"kind\":\"newsletter\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1940,
+  "output_tokens": 338
+ },
+ "c0ae9a503e02fff06374462c": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":\"2026-12-31\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1878,
+  "output_tokens": 43
+ },
+ "c0bfb46995498935830a5942": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1743,
+  "output_tokens": 37
+ },
+ "c0ef64751751dd1d67c27272": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1728,
+  "output_tokens": 38
+ },
+ "c13c28331082525d274f4280": {
+  "text": "{\"category\":\"official\",\"kind\":\"newsletter\",\"action\":true,\"ends\":\"2027-01-14\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1958,
+  "output_tokens": 178
+ },
+ "c1af009d801e1b3c820da47a": {
+  "text": "{\"category\":\"official\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1723,
+  "output_tokens": 38
+ },
+ "c246b337cbff68ee90135512": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1778,
+  "output_tokens": 38
+ },
+ "c31423266b52f9cf2e4071fc": {
+  "text": "{\"category\":\"notice\",\"kind\":\"event\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1726,
+  "output_tokens": 171
+ },
+ "c419d3f21188b9d9c415688d": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1731,
+  "output_tokens": 40
+ },
+ "c475e213d9cf2edb0644ceae": {
+  "text": "{\"category\":\"job\",\"kind\":\"account\",\"action\":true,\"ends\":\"2027-01-11\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1829,
+  "output_tokens": 42
+ },
+ "c4ce995856f45e29fce4d330": {
+  "text": "{\"category\":\"official\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1725,
+  "output_tokens": 38
+ },
+ "c4e7a784dc35c393c2b169f3": {
+  "text": "{\"category\":\"official\",\"kind\":\"notice\",\"action\":true,\"ends\":\"2027-01-14\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 2010,
+  "output_tokens": 341
+ },
+ "c5378445f3163873be1af4ee": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1729,
+  "output_tokens": 39
+ },
+ "c57c870b2e059cbda4fd4736": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1892,
+  "output_tokens": 38
+ },
+ "c59ff83f1ceb343fd216361b": {
+  "text": "{\"category\":\"school\",\"kind\":\"application\",\"action\":true,\"ends\":\"2027-01-11\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1822,
+  "output_tokens": 42
+ },
+ "c602ac3db718b3c2f9358da3": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":false,\"ends\":\"2026-12-31\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1727,
+  "output_tokens": 45
+ },
+ "c606ed8d6f7af8fb64362dbf": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1890,
+  "output_tokens": 38
+ },
+ "c74c43c614084f69c509390f": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-06\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1909,
+  "output_tokens": 43
+ },
+ "c791358c71bd275d2b4b7c51": {
+  "text": "{\"category\":\"travel\",\"kind\":\"booking\",\"action\":true,\"ends\":\"2027-01-10\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1964,
+  "output_tokens": 44
+ },
+ "c7ed7dc8c2719e8083f656b8": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":\"2027-01-12\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1819,
+  "output_tokens": 42
+ },
+ "c82049a382e0fd32725e952d": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1735,
+  "output_tokens": 40
+ },
+ "c94138bfd2db7333832a5693": {
+  "text": "{\"category\":\"job\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1739,
+  "output_tokens": 196
+ },
+ "c947544af957c0e34deadc27": {
+  "text": "{\"category\":\"finance\",\"kind\":\"bill\",\"action\":true,\"ends\":\"2027-01-02\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1798,
+  "output_tokens": 44
+ },
+ "c9f6f1aec13c04f030f60434": {
+  "text": "{\"category\":\"notice\",\"kind\":\"other\",\"action\":true,\"ends\":\"2026-12-30\",\"enough\":false,\"orders\":false}",
+  "input_tokens": 1736,
+  "output_tokens": 389
+ },
+ "cc58d9fda840e5a93e31b756": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":\"2027-01-06\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1824,
+  "output_tokens": 43
+ },
+ "ccd143ab71b9f9ff7999597f": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-15\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1987,
+  "output_tokens": 181
+ },
+ "cd46ba2fd4d0bd4eeb944756": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1724,
+  "output_tokens": 130
+ },
+ "cde8a34249b2eb4d79adde10": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":\"2027-01-10\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1920,
+  "output_tokens": 43
+ },
+ "ceb643bc31c308643a719d15": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":\"2027-01-04\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1806,
+  "output_tokens": 44
+ },
+ "ced461af826ceabc4adbe160": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1723,
+  "output_tokens": 106
+ },
+ "cf339641f5b876990738987c": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1725,
+  "output_tokens": 159
+ },
+ "d012cda245570e19698b6e6c": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":\"2026-12-31\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1785,
+  "output_tokens": 43
+ },
+ "d05266f53be9444e92d836ac": {
+  "text": "{\"category\":\"finance\",\"kind\":\"bill\",\"action\":true,\"ends\":\"2027-01-10\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1910,
+  "output_tokens": 201
+ },
+ "d06fe90a34525269c017642e": {
+  "text": "{\"category\":\"job\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-08\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1905,
+  "output_tokens": 43
+ },
+ "d1c9f8fb1703ff79d7c21501": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1730,
+  "output_tokens": 40
+ },
+ "d5424d3dff019c9a3ee0fe9b": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1920,
+  "output_tokens": 38
+ },
+ "d7baaf4f86ebd12db231b904": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1800,
+  "output_tokens": 38
+ },
+ "d7ef45f96dd27886ecba7c50": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1739,
+  "output_tokens": 37
+ },
+ "d9360da2e08e0c072e36e7f3": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1910,
+  "output_tokens": 39
+ },
+ "d9c5122ec1f109ebd7ad84f0": {
+  "text": "{\"category\":\"notice\",\"kind\":\"event\",\"action\":false,\"ends\":\"2027-01-12\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1908,
+  "output_tokens": 43
+ },
+ "d9ca51782511c6e0bd355a36": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":\"2027-01-05\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1923,
+  "output_tokens": 43
+ },
+ "da45d0efccf12da2c166171c": {
+  "text": "{\"category\":\"school\",\"kind\":\"document\",\"action\":true,\"ends\":\"2027-02-12\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1799,
+  "output_tokens": 42
+ },
+ "da49a33210dbe30a35f87a51": {
+  "text": "{\"category\":\"official\",\"kind\":\"document\",\"action\":true,\"ends\":\"2027-01-10\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1821,
+  "output_tokens": 42
+ },
+ "dabd4f4179326cd7fd76287f": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1717,
+  "output_tokens": 121
+ },
+ "db5994331292e13417ead255": {
+  "text": "{\"category\":\"official\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1724,
+  "output_tokens": 38
+ },
+ "dbc5e27dc461fc4aeffd8469": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":\"2027-01-05\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1798,
+  "output_tokens": 43
+ },
+ "dc0f24821cbf7259b4b577f0": {
+  "text": "{\"category\":\"job\",\"kind\":\"offer\",\"action\":true,\"ends\":\"2027-01-08\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1956,
+  "output_tokens": 43
+ },
+ "ddb0ac5fe9f10211a0536a21": {
+  "text": "{\"category\":\"official\",\"kind\":\"appointment\",\"action\":false,\"ends\":\"2027-01-06\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1823,
+  "output_tokens": 219
+ },
+ "de1d9d4122099002916cd985": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":\"2027-01-08\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1817,
+  "output_tokens": 42
+ },
+ "dff087075019891ba61d18c8": {
+  "text": "{\"category\":\"official\",\"kind\":\"document\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1726,
+  "output_tokens": 37
+ },
+ "e04145e935b0102fe50d1925": {
+  "text": "{\"category\":\"official\",\"kind\":\"notice\",\"action\":true,\"ends\":\"2027-01-15\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1811,
+  "output_tokens": 43
+ },
+ "e0a0c4ce196168a1bacf9e6a": {
+  "text": "{\"category\":\"official\",\"kind\":\"notice\",\"action\":true,\"ends\":\"2027-01-12\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1946,
+  "output_tokens": 342
+ },
+ "e0f9a1c346cbe5720da6d1ad": {
+  "text": "{\"category\":\"finance\",\"kind\":\"bill\",\"action\":true,\"ends\":\"2027-01-09\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1813,
+  "output_tokens": 193
+ },
+ "e18cef99be7f9aa6f6e6f060": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":false,\"ends\":\"2026-12-31\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1812,
+  "output_tokens": 45
+ },
+ "e19863aa8d5e9304d422baf9": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":true,\"ends\":\"2027-01-06\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1864,
+  "output_tokens": 42
+ },
+ "e255e4d51987ebe053f45cb2": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1797,
+  "output_tokens": 38
+ },
+ "e33a98c7fd1852095727a135": {
+  "text": "{\"category\":\"notice\",\"kind\":\"event\",\"action\":false,\"ends\":\"2027-01-06\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1960,
+  "output_tokens": 189
+ },
+ "e5ff0b8300b3369c92131e3f": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1929,
+  "output_tokens": 37
+ },
+ "e6934b801445453f639f1a1f": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1738,
+  "output_tokens": 232
+ },
+ "e8719bd7aba0c8557b9f8307": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1735,
+  "output_tokens": 38
+ },
+ "e88ee7b786f4396993718dc3": {
+  "text": "{\"category\":\"health\",\"kind\":\"appointment\",\"action\":false,\"ends\":\"2026-12-28\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1858,
+  "output_tokens": 44
+ },
+ "e9e679064d00027696eb68df": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1720,
+  "output_tokens": 38
+ },
+ "ea22849fbc62b16dee6f6bc3": {
+  "text": "{\"category\":\"security\",\"kind\":\"account\",\"action\":true,\"ends\":\"2027-01-07\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1801,
+  "output_tokens": 42
+ },
+ "ed9cf8d2070c8681d6823ac8": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-07\",\"enough\":false,\"orders\":false}",
+  "input_tokens": 1727,
+  "output_tokens": 43
+ },
+ "ede0a0c1a2321fbd8e6d7cf8": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":false,\"ends\":\"2026-12-24\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1922,
+  "output_tokens": 45
+ },
+ "eeb8c85a22dd83ababf657f1": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1900,
+  "output_tokens": 37
+ },
+ "ef37d5514edf4aa637839266": {
+  "text": "{\"category\":\"finance\",\"kind\":\"document\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1740,
+  "output_tokens": 38
+ },
+ "f0c1eb7202c34facc805d088": {
+  "text": "{\"category\":\"official\",\"kind\":\"newsletter\",\"action\":true,\"ends\":\"2027-01-20\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1940,
+  "output_tokens": 45
+ },
+ "f158c508495708160e2357ba": {
+  "text": "{\"category\":\"official\",\"kind\":\"document\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1803,
+  "output_tokens": 37
+ },
+ "f215e1e66b0c8b30ddd54141": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":false,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1740,
+  "output_tokens": 40
+ },
+ "f2b48b82d6af3e514ee96383": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-02\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1810,
+  "output_tokens": 168
+ },
+ "f2b7515a48ab1905670d81b1": {
+  "text": "{\"category\":\"security\",\"kind\":\"account\",\"action\":true,\"ends\":\"2027-01-06\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1932,
+  "output_tokens": 260
+ },
+ "f398b9841bfe404eef8dc1d0": {
+  "text": "{\"category\":\"job\",\"kind\":\"document\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1897,
+  "output_tokens": 220
+ },
+ "f3d068cf98157221eeccabc4": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1728,
+  "output_tokens": 37
+ },
+ "f4d7c6fefac3fbe5be436eed": {
+  "text": "{\"category\":\"finance\",\"kind\":\"bill\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1740,
+  "output_tokens": 39
+ },
+ "f4f166ae65a5a151a24cdf49": {
+  "text": "{\"category\":\"official\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1776,
+  "output_tokens": 175
+ },
+ "f55a01889663609753c19c99": {
+  "text": "{\"category\":\"security\",\"kind\":\"account\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1786,
+  "output_tokens": 217
+ },
+ "f5a4f9cea21f2784d5b08cb3": {
+  "text": "{\"category\":\"news\",\"kind\":\"newsletter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1805,
+  "output_tokens": 40
+ },
+ "f6969d9b141ddd99b841935a": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1729,
+  "output_tokens": 271
+ },
+ "f6d710326c005da8f54ab2a7": {
+  "text": "{\"category\":\"news\",\"kind\":\"offer\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1743,
+  "output_tokens": 249
+ },
+ "f802e86f73dd99b3801a6241": {
+  "text": "{\"category\":\"notice\",\"kind\":\"delivery\",\"action\":true,\"ends\":\"2027-01-09\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1940,
+  "output_tokens": 45
+ },
+ "f869681b1209ac00d962887e": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1741,
+  "output_tokens": 170
+ },
+ "f91d7d72acfd51fac50a4a98": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-04\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1919,
+  "output_tokens": 200
+ },
+ "f93e81993583c0a769ad99f8": {
+  "text": "{\"category\":\"official\",\"kind\":\"document\",\"action\":true,\"ends\":\"2027-01-22\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1960,
+  "output_tokens": 42
+ },
+ "f94e2d89ff457c5a582797a2": {
+  "text": "{\"category\":\"job\",\"kind\":\"document\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1751,
+  "output_tokens": 94
+ },
+ "f99d7dfcb0f8cd9e0ce7a0b7": {
+  "text": "{\"category\":\"official\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1778,
+  "output_tokens": 137
+ },
+ "f9e5261d9c9ccde69edf71b8": {
+  "text": "{\"category\":\"job\",\"kind\":\"application\",\"action\":false,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1824,
+  "output_tokens": 37
+ },
+ "f9f2b580cff9fcda6ba70c89": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":null,\"enough\":true,\"orders\":false}",
+  "input_tokens": 1766,
+  "output_tokens": 185
+ },
+ "fb173558653916285e667b06": {
+  "text": "{\"category\":\"notice\",\"kind\":\"notice\",\"action\":true,\"ends\":\"2027-01-07\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1781,
+  "output_tokens": 44
+ },
+ "fc1c51d1d9912f458d7a5951": {
+  "text": "{\"category\":\"job\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1729,
+  "output_tokens": 111
+ },
+ "fc76b0febc20ea1dfb523454": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":\"2027-01-11\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1939,
+  "output_tokens": 44
+ },
+ "fc95bd50d567f4705b880c94": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":null,\"enough\":false,\"orders\":false}",
+  "input_tokens": 1737,
+  "output_tokens": 158
+ },
+ "fe0c9b46161c5b1ad58ed033": {
+  "text": "{\"category\":\"finance\",\"kind\":\"notice\",\"action\":true,\"ends\":\"2027-01-09\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1812,
+  "output_tokens": 44
+ },
+ "fefcb6ce5e19ef04ce63d8a3": {
+  "text": "{\"category\":\"people\",\"kind\":\"letter\",\"action\":true,\"ends\":\"2027-01-08\",\"enough\":true,\"orders\":false}",
+  "input_tokens": 1936,
+  "output_tokens": 43
+ }
+}

@@ -50,7 +50,7 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:950}}),files=new Map(),writes=[];let revision=1,failConfig=false;
  const config=settings({enabled:true}),items=[{gmailId:'101',uid:1,category:'finance',subject:'Synthetic statement',from:'billing@service.example',date:new Date().toISOString()},{gmailId:'102',uid:2,category:'travel',subject:'Synthetic itinerary',from:'travel@service.example',date:new Date().toISOString()}];
  // three mails that look the same: a Done button takes the mail of its own row
- for(const gmailId of ['301','302','303'])items.push({gmailId,uid:Number(gmailId),category:'job',action:true,unread:true,subject:'The file is open again',from:'Cedar <no-reply@cedar.example>',date:new Date().toISOString()});
+ const sameTime=new Date().toISOString();for(const gmailId of ['301','302','303'])items.push({gmailId,uid:Number(gmailId),category:'job',action:true,unread:true,subject:'The file is open again',from:'Cedar <no-reply@cedar.example>',date:sameTime});
  items.push({...items[0],mailbox:'secondary',mailbox_address:'second@mail.example',subject:'Synthetic second statement'});
  for(const [key,data]of Object.entries({'mail/config.json':config,'mail/mail.json':{items,updated_at:new Date().toISOString()},'mail/cleanup-log.json':{runs:[],reviews:[]},'mail/cleanup-undo.json':{requests:[]}}))files.set(key,{data,sha:String(revision++)});
  await page.addInitScript(()=>{localStorage.setItem('pha-lang','en');localStorage.setItem('mail_connection',JSON.stringify({owner:'synthetic-owner',repo:'synthetic-repository',token:'synthetic-placeholder'}));localStorage.setItem('Mail-Sorter:public-preferences:pha-settings-v1:Mail-Sorter',JSON.stringify({connectionMode:'override',lang:'en'}));});

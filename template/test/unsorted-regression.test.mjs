@@ -13,7 +13,7 @@ for(const category of ['finance','job'])test(`protected sender still gets metada
   const config=settings({enabled:true,read_bodies:true,protected:{senders:['alerts@service.example']}});
   let models=0,bodies=0,mutations=0;
   const mailbox={readBody:async()=>{bodies++;return 'BODY MUST NOT BE READ';},scan:async()=>({messages:[m],done:true,uidValidity:'1'}),addLabel:async()=>{mutations++;}};
-  const evaluate=createEvaluator({config,mailbox,classify:async input=>{models++;assert.equal(input.body,undefined);return {category,action:false,cleanup:'agree'};},now:new Date(NOW)});
+  const evaluate=createEvaluator({config,mailbox,classify:async input=>{models++;assert.equal(input.text,undefined);return {category,kind:category==='job'?'application':'receipt',action:false,ends:null,enough:true,orders:false};},now:new Date(NOW)});
   const state=emptyState();
   await runCycle({config,state,mailbox,persist:async()=>{},evaluate,now:new Date(NOW)});
   assert.equal(models,1);assert.equal(bodies,0);assert.equal(mutations,0);
@@ -22,7 +22,7 @@ for(const category of ['finance','job'])test(`protected sender still gets metada
 
 test('protected mail cannot acquire cleanup authority from a model',async()=>{
   const config=settings({enabled:true});
-  const evaluate=createEvaluator({config,mailbox:{},classify:async()=>({category:'other',action:false,cleanup:'agree'}),now:new Date(NOW)});
+  const evaluate=createEvaluator({config,mailbox:{},classify:async()=>({category:'other',kind:'other',action:false,ends:null,enough:true,orders:false}),now:new Date(NOW)});
   const v=await evaluate(message({starred:true,subject:'Unknown notice'}));
   assert.equal(v.rule,null);
 });

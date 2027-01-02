@@ -14,6 +14,10 @@ test('complete Sent index protects correspondents/threads; incomplete and unknow
 test('UIDVALIDITY change rescans from oldest instead of retaining an invalid cursor',async()=>{
   const f=fake(),box=await connectMailbox(settings(),env,f.Client),page=await box.scan({after:999,expectedUidValidity:'old',limit:10});check(page.reset&&page.messages.length===1);await box.close();
 });
-test('body part is bounded; oversized or unsupported data is unavailable',async()=>{
-  for(const size of [20,100000]){const f=fake({bodySize:size}),box=await connectMailbox(settings(),env,f.Client),body=await box.readBody('9007199254740993001');check(size===20?typeof body==='string':body===null);await box.close();}
+test('body part is bounded: of a long text only the first part is read',async()=>{
+  for(const size of [20,100000]){const f=fake({bodySize:size}),box=await connectMailbox(settings(),env,f.Client),body=await box.readBody('9007199254740993001');check(body==='fictional body');await box.close();}
+});
+test('a body longer than the limit is cut, not refused',async()=>{
+  const f=fake({bodySize:5000}),box=await connectMailbox(settings({body_fetch_bytes:1024}),env,class extends f.Client{async download(){return {content:(async function*(){yield Buffer.from('y'.repeat(900));yield Buffer.from('z'.repeat(900));})()};}});
+  const body=await box.readBody('9007199254740993001');check(body.length===1024&&body.startsWith('yyy')&&body.endsWith('zzz'));await box.close();
 });

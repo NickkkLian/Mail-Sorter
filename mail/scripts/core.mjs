@@ -2,6 +2,7 @@ import {proposalConsumed,isCleanup} from './mailbox-key.mjs';
 import {randomUUID} from 'node:crypto';
 import {settings,RULE_IDS} from './settings.mjs';
 import {overKind} from './signals.mjs';
+import {KINDS,PASSING} from './mail-kinds.mjs';
 import {decide,policyHash,fingerprint,DAY,protectedReason,address,safetyKnown} from './rules.mjs';
 export const emptyState=()=>({digest:{items:[],lastUid:0,total_classified:0,total_is_floor:true},runtime:{scanAfter:0,lastProposalAt:null},proposal:null,journal:{runs:[],reviews:[]}});
 export async function recordInboxCounts({state,mailbox,persist,now=new Date()}){
@@ -25,7 +26,7 @@ export function autoEligible(c,id,reviews,now){
   return days.size>=r.clean_days&&clean.length>0&&Date.parse(now)-Date.parse(clean[0].at)>=r.clean_days*DAY&&Date.parse(now)-Date.parse(clean.at(-1).at)<=2*DAY;
 }
 const readEvidence=m=>({...(['primary','promotions','social','updates','forums'].includes(m.tab)?{primary:m.tab==='primary'}:{}),...(typeof m.seen==='boolean'?{unread:!m.seen}:{}),...(m.threadId?{threadId:String(m.threadId)}:{})});
-const item=(m,v,c)=>({gmailId:m.gmailId,uid:m.uid,msgid:m.msgid||null,from:m.from||'',subject:m.subject||'',date:m.date,rule:v.rule,reason:v.reason,action:c.rules[v.rule].action,...readEvidence(m)});
+const item=(m,v,c)=>({gmailId:m.gmailId,uid:m.uid,msgid:m.msgid||null,from:m.from||'',subject:m.subject||'',date:m.date,rule:v.rule,reason:v.reason,action:c.rules[v.rule].action,...(v.ends?{ends:v.ends}:{}),...(v.read?{read:true}:{}),...readEvidence(m)});
 export async function makeProposal({messages,config,state,backfill=false,pendingIds=[],retainedItems=[],now=new Date(),evaluate=async m=>decide(m,config,now)}){
   const c=settings(config),items=structuredClone(retainedItems);const unique=new Set(items.map(x=>x.gmailId));
   const kept_back={wrote_to:0,starred:0,protected:0,labels:0,uncertain:0};
@@ -118,7 +119,7 @@ export async function applyApproval({config,state,approval,mailbox,persist,now=n
       if(!existing&&state.journal.runs.some(r=>r!==run&&r.status==='finished'&&r.entries.some(e=>e.gmailId===x.gmailId&&e.rule===x.rule&&e.action===x.action&&e.status==='done'))){run.skipped_ids.push(x.gmailId);continue;}
       if(quarantined(state,x.gmailId)){if(!existing)run.skipped_ids.push(x.gmailId);continue;}
       let m,v;
-      try{m=await mailbox.get(x.gmailId);if(m?.inInbox===true)v=await evaluate(m);}catch{continue;} // transient failure stays approved, never a permanent skip
+      try{m=await mailbox.get(x.gmailId);if(m?.inInbox===true)v=await evaluate(m,{ask:false});}catch{continue;} // transient failure stays approved, never a permanent skip
       if(!m){if(!existing)run.skipped_ids.push(x.gmailId);continue;}
       if(m.inInbox!==true){
         // A confirmed archive followed by a failed read can resume in All Mail.
@@ -230,12 +231,29 @@ export async function undoRun({state,runId,readKind=null,mailbox,persist,now=new
     }
   }if(!todo.length)await persist(state);return {restored};
 }
+// What an earlier run decided about a mail: from the list on the page, else from the folder label in Gmail.
+// The last day of a mail that leaves the list before it is over is kept in runtime.ends.
+export function memoryOf(state,config){
+  const c=settings(config),labels=new Map(c.categories.filter(x=>x.key!=='other').map(x=>[c.label_prefix+x.label,x.key]));
+  return {
+    recall:m=>{
+      const i=state.digest.items.find(x=>x.gmailId===m.gmailId);
+      if(i)return !i.classification_status&&(i.by||i.category!=='other')?{category:i.category,kind:i.kind,action:i.action===true,ends:i.ends||null,by:i.by||'earlier'}:null;
+      const category=(m.labels||[]).map(x=>labels.get(x)).find(Boolean),later=state.runtime.ends?.[m.gmailId];
+      return category?{category,kind:later?.kind||{news:'newsletter',notice:'notice'}[category],action:false,ends:later?.day||null,by:'earlier'}:null;
+    },
+    past:m=>state.digest.items.length>=c.keep_items&&String(m.date)<String(state.digest.items.at(-1).date)
+  };
+}
 export function updateDigest(state,m,v,c,now){
   const d=state.digest,known=(d.items||[]).some(i=>i.gmailId===m.gmailId||(!i.gmailId&&i.uid===m.uid));
   const errors={model_unavailable:'Model unavailable; left in place',model_not_configured:'Model not configured; left in place',invalid_output:'Invalid model output; left in place',body_unavailable:'Body unavailable; left in place',label_refused:'Label refused; left in place'};
-  const safe={uid:m.uid,gmailId:m.gmailId,msgid:m.msgid||null,date:m.date,from:m.from||'',fromAddr:m.fromAddr||'',subject:m.subject||'',category:v.category,action:v.action===true,...readEvidence(m),reason:v.rule?'Cleanup rule '+v.rule:(v.category==='other'?'Unsorted':'Keep signal'),reason_en:v.rule?'Cleanup rule '+v.rule:(v.category==='other'?'Unsorted':'Keep signal')};
+  const safe={uid:m.uid,gmailId:m.gmailId,msgid:m.msgid||null,date:m.date,from:m.from||'',fromAddr:m.fromAddr||'',subject:m.subject||'',category:v.category,action:v.action===true,...readEvidence(m),...(v.by?{by:v.by}:{}),...(v.kind?{kind:v.kind}:{}),...(v.ends?{ends:v.ends}:{})};
+  safe.reason=safe.reason_en=v.rule?'Cleanup rule '+v.rule:v.category==='other'?'Unsorted':KINDS[v.kind]?.en||'Keep signal';if(!v.rule&&v.category!=='other'&&KINDS[v.kind])safe.reason_zh=KINDS[v.kind].zh;
   if(Object.hasOwn(errors,v.classification_status)){safe.classification_status=v.classification_status;safe.reason=safe.reason_en=errors[v.classification_status];if(v.classification_status==='label_refused')safe.reason_zh='Gmail 拒绝加标签，已保留';}
   d.items=[safe,...d.items.filter(i=>i.gmailId!==m.gmailId&&(i.gmailId||i.uid!==m.uid))].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,c.keep_items);
+  const today=now.toISOString().slice(0,10);
+  state.runtime.ends=Object.fromEntries(Object.entries({...state.runtime.ends,...(v.ends>=today?{[m.gmailId]:{day:v.ends,kind:v.kind}}:{})}).filter(([,x])=>Date.parse(today)-Date.parse(x.day)<60*DAY));
   if(!known&&m.uid>(d.lastUid||0))d.total_classified=Number(d.total_classified||0)+1;
   d.lastUid=Math.max(d.lastUid||0,m.uid);
   d.updated_at=now.toISOString();d.keep_items=c.keep_items;
@@ -254,7 +272,7 @@ export async function runCycle({config,state,mailbox,persist,approval=null,undoR
     const label=c.categories.find(x=>x.key===v.category);
     // Dealt owns this message's category label, including an explicit Undo; a scan must not re-add it.
     const dealtOwned=state.journal.runs.some(r=>r.kind==='dealt'&&r.entries.some(e=>e.gmailId===m.gmailId));
-    if(!signal?.aborted&&label&&label.key!=='other'&&!protectedReason(m,c)&&!quarantined(state,m.gmailId)&&!dealtOwned&&!queued)try{await mailbox.addLabel(m.gmailId,c.label_prefix+label.label);}catch(error){if(!error.refused)throw error;refused=true;}
+    if(!signal?.aborted&&label&&label.key!=='other'&&!(PASSING.includes(label.key)&&(v.action||['rule','held'].includes(v.by)))&&!protectedReason(m,c)&&!quarantined(state,m.gmailId)&&!dealtOwned&&!queued&&!m.labels?.includes(c.label_prefix+label.label))try{await mailbox.addLabel(m.gmailId,c.label_prefix+label.label);}catch(error){if(!error.refused)throw error;refused=true;}
     // A refused label is not a sort: the mail stays where it is, waits in this list for the next run, and this run goes on.
     const waiting=state.runtime.unlabelled||[];
     if(refused)state.runtime.unlabelled=[...waiting.filter(id=>id!==m.gmailId),m.gmailId];
@@ -269,12 +287,13 @@ export async function runCycle({config,state,mailbox,persist,approval=null,undoR
       if(fresh.reset){state.digest.lastUid=0;state.runtime.scanAfter=0;state.digest.total_is_floor=true;}
       for(const m of fresh.messages){if(signal.aborted||clock()>=sortDeadline){sortingFailed=true;break;}try{await classifyDigest(m);}catch{sortingFailed=true;break;}}
       state.runtime.uidValidity=fresh.uidValidity;
-      // Mail refused in an earlier run comes after the new mail, so that it can never hold the new mail back.
-      for(const id of state.runtime.unlabelled||[]){
+      // Mail refused or left unsorted in an earlier run comes after the new mail, so that it can never hold the new mail back.
+      const again=state.digest.items.filter(i=>i.gmailId&&(i.category==='other'&&!i.by||i.classification_status&&i.classification_status!=='label_refused')).map(i=>i.gmailId).slice(0,c.max_per_run);
+      for(const id of new Set([...(state.runtime.unlabelled||[]),...again])){
         if(sortingFailed||signal.aborted||clock()>=sortDeadline)break;
         if(decisions.has(id))continue;
         let m;try{m=await mailbox.get(id);}catch{continue;} // stays listed; a lost connection shows elsewhere in the run
-        if(!m?.inInbox){state.runtime.unlabelled=state.runtime.unlabelled.filter(x=>x!==id);continue;}
+        if(!m?.inInbox){state.runtime.unlabelled=(state.runtime.unlabelled||[]).filter(x=>x!==id);const gone=state.digest.items.find(i=>i.gmailId===id);if(gone?.category==='other')gone.by='gone';continue;}
         try{await classifyDigest(m);}catch{sortingFailed=true;}
       }
     }catch{sortingFailed=true;}
@@ -327,11 +346,11 @@ export async function runCycle({config,state,mailbox,persist,approval=null,undoR
     catch{retainedItems.push({...x,unread:undefined,lookup_pending:true});}
   }
   if(signal?.aborted){await persist(state);return {skipped:'budget',sorted:true};}
-  const p=await makeProposal({messages:[...pending,...review.messages],config:c,state,backfill,pendingIds:pending.map(m=>m.gmailId),retainedItems,now,evaluate:async m=>decisions.get(m.gmailId)||evaluate(m)});
+  const p=await makeProposal({messages:[...pending,...review.messages],config:c,state,backfill,pendingIds:pending.map(m=>m.gmailId),retainedItems,now,evaluate:async m=>decisions.get(m.gmailId)||evaluate(m,{ask:false})});
   // Do not advance past candidates displaced by a still-pending batch.
   if(!backfill&&!pending.length&&!retainedItems.length)state.runtime.reviewBefore=review.done?null:review.next;
   await persist(state);
-  const eligible=p.items.filter(x=>!x.lookup_pending&&autoEligible(c,x.rule,state.journal.reviews,now));
+  const eligible=p.items.filter(x=>!x.lookup_pending&&!x.read&&autoEligible(c,x.rule,state.journal.reviews,now));
   // Automated reviews never add clean-history evidence; only human approval can establish eligibility.
   if(eligible.length){const manual=p.items.filter(x=>!eligible.includes(x));state.runtime.afterAuto={...p,id:randomUUID(),items:manual,revision:fingerprint({policy:p.policy,items:manual})};await persist(state);state.proposal={...p,items:eligible};state.proposal.revision=fingerprint({policy:p.policy,items:eligible});await persist(state);await applyApproval({config:c,state,approval:{proposal_id:p.id,revision:state.proposal.revision,selected:eligible.map(x=>x.gmailId)},mailbox,persist,now,evaluate,recordReview:false,signal,deadline,clock});state.proposal=state.runtime.afterAuto;delete state.runtime.afterAuto;await persist(state);}
   return {proposed:p.items.length};

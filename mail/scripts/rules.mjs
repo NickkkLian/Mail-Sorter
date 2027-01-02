@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {settings} from './settings.mjs';
 import {eventEnd} from './event-end.mjs';
+import {PASSING} from './mail-kinds.mjs';
 export {eventEnd};
 import {policyDocument,RULE_PRECEDENCE} from './policy-document.mjs';
 export const RULES=JSON.parse(readFileSync(new URL('../rules.json',import.meta.url),'utf8'));
@@ -46,7 +47,6 @@ function relativeEventEnd(m){
 }
 export function keepCategory(m,c){
   const s=String(m.subject||''), a=address(m.from), d=a.split('@')[1]||'';
-  if(m.bodyEvidence?.kind==='keep'&&['finance','security'].includes(m.bodyEvidence.category))return m.bodyEvidence.category;
   if(c.sender_labels[a])return c.sender_labels[a];
   if(m.everWritten===true||m.threadParticipated===true)return 'people';
   if(receipt.test(s))return 'finance';
@@ -62,7 +62,7 @@ export function keepCategory(m,c){
 export function protectedReason(m,c){
   const a=address(m.from),d=a.split('@')[1]||'';
   if(c.protected.senders.some(x=>address(x)===a)||c.protected.domains.some(x=>d===x.toLowerCase()||d.endsWith('.'+x.toLowerCase())))return 'protected sender';
-  const labels=new Set(m.labels||[]), keepLabels=c.categories.filter(x=>x.key!=='other').map(x=>c.label_prefix+x.label);
+  const labels=new Set(m.labels||[]), keepLabels=c.categories.filter(x=>x.key!=='other'&&!PASSING.includes(x.key)).map(x=>c.label_prefix+x.label);
   if([...keepLabels,...c.protected.labels,...LEGACY_KEEP_LABELS].some(x=>labels.has(x)))return 'keep label';
   if(m.starred===true)return 'starred';
   if(m.threadParticipated===true||m.everWritten===true||(m.important===true&&m.replied===true))return 'participated';
@@ -75,18 +75,18 @@ export function decide(m,input={},now=new Date()){
   const c=settings(input),s=String(m.subject||''), a=age(m,now), keep=keepCategory(m,c), protect=protectedReason(m,c);
   const result={category:keep||'other',action:m.needsReply===true,rule:null,reason:'Uncertain; left in place'};
   const electionEnd=schoolElectionEnd(m),pastElection=keep==='school'&&!c.sender_labels[address(m.from)]&&electionEnd!==null&&new Date(now).getTime()>electionEnd+definitions.O3.days*DAY;
-  if(protect||(keep&&!pastElection))return {...result,reason:protect?'Protected; left in place':'Keep signal'};
+  if(protect||(keep&&!pastElection&&!PASSING.includes(keep)))return {...result,reason:protect?'Protected; left in place':'Keep signal'};
   if(!safetyKnown(m)||!Number.isFinite(a)||a<0||m.inInbox!==true||m.classificationFailed===true)return result;
   const isNewsletter=newsletterNotice(m),isBulkReminder=bulkReminder(m);
   const structuredDate=/\b20\d{2}-\d{2}-\d{2}(?=T|\b)/.test(s);
   const relativeEnd=structuredDate?null:relativeEventEnd(m);
-  const end=eventEnd(s)??(m.bodyEvidence?.kind==='event'&&Number.isFinite(m.bodyEvidence.end)?m.bodyEvidence.end:null)??relativeEnd;
+  const end=eventEnd(s)??relativeEnd;
   const invite=/invitation|event reminder|calendar|邀请|活动提醒/i.test(s),reminder=/reminder:.*(?:starts in|starting in)|提醒.*(?:小时|分钟)/i.test(s);
   const futureYear=[...s.matchAll(/\b20\d{2}\b/g)].some(x=>Number(x[0])>new Date(now).getUTCFullYear());
   const calendar=calendarInvitation(s),eventNotPast=end!==null&&new Date(now).getTime()<=end+definitions.O3.days*DAY;
   const unreadDate=structuredDate&&end===null;
   // No-body limits apply before broad tab/notification fallbacks.
-  if(newsletterLaunch(s)||m.longOffer===true||(calendar&&end===null)||((calendar||isBulkReminder)&&eventNotPast)||((isBulkReminder||invite||eventTopic.test(s))&&(futureYear||unreadDate))||(/\b(?:subscription|membership)\b.*\b(?:renew|renewal)\b/i.test(s)&&!/\b(?:receipt|invoice|renewed|offer|discount)\b/i.test(s)))return result;
+  if(newsletterLaunch(s)||(calendar&&end===null)||((calendar||isBulkReminder)&&eventNotPast)||((isBulkReminder||invite||eventTopic.test(s))&&(futureYear||unreadDate))||(/\b(?:subscription|membership)\b.*\b(?:renew|renewal)\b/i.test(s)&&!/\b(?:receipt|invoice|renewed|offer|discount)\b/i.test(s)))return result;
   const routineOnly=routine.test(s)&&!code.test(s);
   const hits=[];const hit=(id,yes)=>{if(c.rules[id].enabled&&yes&&(!routineOnly||id==='O7'))hits.push(id);};
   hit('O1',code.test(s)&&a>definitions.O1.days);
@@ -98,6 +98,6 @@ export function decide(m,input={},now=new Date()){
   hit('O6',!accountSecurityNotice(s)&&!incident.test(s)&&!routine.test(s)&&!code.test(s)&&!isNewsletter&&!shipping.test(s)&&((m.tab==='social')||(m.tab==='updates'&&(m.bulk===true||m.notificationSender===true))||m.notificationSender===true)&&a>definitions.O6.days);
   hit('O7',!incident.test(s)&&!accountChange.test(s)&&routine.test(s)&&a>definitions.O7.days);
   const selected=RULE_PRECEDENCE.find(id=>hits.includes(id));
-  if(selected&&!result.action) return {...result,category:'other',rule:selected,reason:definitions[selected].name};
+  if(selected&&!result.action) return {...result,category:PASSING.includes(keep)?keep:'other',rule:selected,reason:definitions[selected].name};
   return result;
 }

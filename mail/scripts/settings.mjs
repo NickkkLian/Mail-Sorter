@@ -1,14 +1,16 @@
 // Pure settings module, shared with the board. No environment or filesystem access.
 import {READ_KIND_KEYS} from './signals.mjs';
+import {PASSING} from './mail-kinds.mjs';
 export const RULE_IDS = ['O1','O2','O3','O4','O5','O6','O7'];
 export const CATEGORIES = [
   {key:'people', label:'People'}, {key:'finance',label:'Money'},
   {key:'official',label:'Official'}, {key:'travel',label:'Travel'},
   {key:'security',label:'Accounts'}, {key:'school',label:'School'},
-  {key:'job',label:'Jobs'}, {key:'health',label:'Health'}, {key:'other',label:'Unsorted'}
+  {key:'job',label:'Jobs'}, {key:'health',label:'Health'},
+  {key:'news',label:'News and offers'}, {key:'notice',label:'Notices'}, {key:'other',label:'Unsorted'}
 ];
 export const DEFAULTS = {
-  schema_version: 1, enabled:false, read_bodies:false, mark_dealt_read:true, 
+  schema_version: 1, enabled:false, read_bodies:false, read_protected:false, mark_dealt_read:true, 
   // Marking mail that is over as read: mode, one switch per group, and own addresses that forward mail automatically.
   mark_read:{mode:'off',kinds:Object.fromEntries(READ_KIND_KEYS.map(k=>[k,true])),forwarders:[]},
   second_mailbox_enabled:false, frequency_hours:24,sort_schedule_utc:[],
@@ -27,7 +29,7 @@ export function settings(input={}) {
     protected:{...structuredClone(DEFAULTS.protected),...input.protected},
     mark_read:{...structuredClone(DEFAULTS.mark_read),...input.mark_read,kinds:{...DEFAULTS.mark_read.kinds,...input.mark_read?.kinds}},
     rules:Object.fromEntries(RULE_IDS.map(id=>[id,{...DEFAULTS.rules[id],...input.rules?.[id]}]))};
-  for(const k of ['enabled','read_bodies','primary_only','mark_dealt_read','second_mailbox_enabled']) boolean(c[k],k);
+  for(const k of ['enabled','read_bodies','read_protected','primary_only','mark_dealt_read','second_mailbox_enabled']) boolean(c[k],k);
   if(!Array.isArray(c.sort_schedule_utc)||c.sort_schedule_utc.length>48||c.sort_schedule_utc.some(value=>typeof value!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(value))||new Set(c.sort_schedule_utc).size!==c.sort_schedule_utc.length)throw Error('Invalid sort schedule');
   if (!['every_run','eligible_rules'].includes(c.approval_mode)) throw Error('Invalid approval mode');
   if (!['off','count','on'].includes(c.mark_read.mode)||Object.keys(c.mark_read).some(k=>!['mode','kinds','forwarders'].includes(k))) throw Error('Invalid setting: mark_read');
@@ -37,6 +39,8 @@ export function settings(input={}) {
   for(const [k,[lo,hi]] of Object.entries(bounds)) if(!Number.isInteger(c[k])||c[k]<lo||c[k]>hi) throw Error('Invalid setting: '+k);
   if (!/^AI\/[\p{L}\p{N}/ _-]*$/u.test(c.label_prefix)||c.label_prefix.length>80) throw Error('Invalid label prefix');
   const keys=CATEGORIES.map(x=>x.key);
+  // Settings saved before the folders for passing mail existed get them, in front of Unsorted.
+  if(Array.isArray(c.categories)&&c.categories.length===keys.length-PASSING.length&&!c.categories.some(x=>PASSING.includes(x?.key)))c.categories=[...c.categories.filter(x=>x?.key!=='other'),...CATEGORIES.filter(x=>PASSING.includes(x.key)),...c.categories.filter(x=>x?.key==='other')];
   if(!Array.isArray(c.categories)||c.categories.length!==keys.length || new Set(c.categories.map(x=>x.key)).size!==keys.length || c.categories.some(x=>!keys.includes(x.key)||typeof x.label!=='string'||!x.label.trim()||x.label.length>60||/[\r\n]/.test(x.label))) throw Error('Invalid keep labels');
   for(const k of ['senders','domains','labels']) if(!Array.isArray(c.protected[k])||c.protected[k].some(x=>typeof x!=='string'||!x.trim()||x.length>200||/[\r\n]/.test(x))) throw Error('Invalid protected list');
   if(!c.sender_labels||typeof c.sender_labels!=='object'||Array.isArray(c.sender_labels)||Object.entries(c.sender_labels).some(([s,k])=>!s.includes('@')||!keys.includes(k))) throw Error('Invalid sender label');

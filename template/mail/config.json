@@ -3,6 +3,7 @@
   "enabled": false,
   "second_mailbox_enabled": false,
   "read_bodies": false,
+  "read_protected": false,
   "frequency_hours": 24,
   "approval_mode": "every_run",
   "primary_only": false,
@@ -47,6 +48,14 @@
     {
       "key": "health",
       "label": "Health"
+    },
+    {
+      "key": "news",
+      "label": "News and offers"
+    },
+    {
+      "key": "notice",
+      "label": "Notices"
     },
     {
       "key": "other",

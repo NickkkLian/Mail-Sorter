@@ -87,12 +87,14 @@ export async function connectMailbox(config,env,createClient){
       if(x.m.flags==null)throw Error('Unread state unavailable');const wasSeen=x.m.flags.has('\\Seen');
       try{
       const parts=[];const visit=n=>{if(!n)return;if(['text/plain','text/calendar','text/html'].includes(n.type))parts.push(n);for(const ch of n.childNodes||[])visit(ch);};visit(x.m.bodyStructure);
-      const plain=parts.find(p=>p.type==='text/plain')||parts.find(p=>p.type==='text/html'),calendar=parts.find(p=>p.type==='text/calendar'),selected=[plain,calendar].filter(Boolean);if(!selected.length)return null;
+      // The plain part, unless it is only a stub that points to the HTML one.
+      const text1=parts.find(p=>p.type==='text/plain'),html=parts.find(p=>p.type==='text/html'),plain=text1&&!(text1.size<200&&html)?text1:html||text1,calendar=parts.find(p=>p.type==='text/calendar'),selected=[plain,calendar].filter(Boolean);if(!selected.length)return null;
       let text='',bytes=0;
-      for(const part of selected){if(!part.part||part.size>config.body_fetch_bytes-bytes)return null;const charset=part.parameters?.charset;if(charset&&!/^(?:utf-?8|us-ascii)$/i.test(charset))return null;
+      for(const part of selected){if(!part.part||bytes>=config.body_fetch_bytes)continue;
+        // Only the first part of a long text is fetched. The library turns every other character set into UTF-8.
         const data=await client.download(x.m.uid,part.part,{uid:true,maxBytes:config.body_fetch_bytes-bytes}),decoder=new TextDecoder('utf-8');let current='';
-        for await(const chunk of data.content){const room=config.body_fetch_bytes-bytes;if(room<=0){data.content.destroy();return null;}const section=chunk.subarray(0,room);bytes+=section.length;current+=decoder.decode(section,{stream:true});if(chunk.length>room){data.content.destroy();return null;}}text+=(text?'\n':'')+current+decoder.decode();
-      }return bytes>=config.body_fetch_bytes?null:text;
+        for await(const chunk of data.content){const room=config.body_fetch_bytes-bytes;if(room<=0)break;const section=chunk.subarray(0,room);bytes+=section.length;current+=decoder.decode(section,{stream:true});}text+=(text?'\n':'')+current+decoder.decode();
+      }return text;
       }finally{
         // Explicit fallback from FIXES.md §3: do not assume download() uses PEEK in an uninspected dependency.
         // If the message began unread, restore that state on success, truncation, and download/stream errors.

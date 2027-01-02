@@ -112,8 +112,9 @@ export function installMailSettings(bridge){
       const input=el('select');for(const [key,name]of options){const option=el('option',name);option.value=key;input.append(option);}input.value=value;
       input.addEventListener('change',()=>{change(input.value);dirty();});return field(parent,label,input);
     };
-    checkbox(form,t('Read bodies when a subject is not enough','主题不足以判断时读取正文'),draft.read_bodies,value=>draft.read_bodies=value);
-    form.append(el('p',t('A short excerpt with personal details removed goes to your model. It is not stored.','少量去掉个人信息的正文会交给你配置的模型，不会存储。')));
+    checkbox(form,t('Read the text when sender and subject are not enough','发件人和主题不足以判断时读取正文'),draft.read_bodies,value=>draft.read_bodies=value);
+    checkbox(form,t('Also read mail from protected senders','也读取保护名单发件人的正文'),draft.read_protected,value=>draft.read_protected=value);
+    form.append(el('p',t('The beginning of the text goes to your model. Lines with a word like password or code, most numbers, and everything in a link but its site are hidden first. This is best effort: a secret written without such a word can reach the model. The text is not stored. Protected senders are never cleaned up, with or without this.','正文开头会交给你配置的模型，含有密码、验证码等字样的行、大部分数字、链接中网站名以外的部分会先隐去。这只是尽力而为：没有这类字样的秘密仍可能传给模型。正文不会存储。无论是否开启，保护名单里的邮件都不会被清理。')));
     checkbox(form,t('Only scan the Primary tab','只整理「主要」标签页'),draft.primary_only,value=>draft.primary_only=value);
     number(form,t('Hours between cleanup lists','清单间隔（小时）'),draft.frequency_hours,value=>draft.frequency_hours=value);
     select(form,t('When cleanup may happen','何时允许清理'),draft.approval_mode,[['every_run',t('Ask me every time','每次都先让我确认')],['eligible_rules',t('Rules I chose may clean alone','我开启的规则可自动清')]],value=>draft.approval_mode=value);
