@@ -265,10 +265,10 @@ function healthLine(mail,config,boxes){
   }else if(config?.enabled===false){state='off';content=`<span>${esc(t('Sorting is off. New mail is not sorted and nothing moves.','整理已关闭：新邮件不再归类，也不会移动任何邮件。'))}</span>${button(t('Turn on','开启'),'settings')}`;
   }else if(stale){
     const days=Math.floor((Date.now()-Date.parse(stale.at))/86400000),age=count(days,'1 day ago',`${days} days ago`,`${days} 天前`);
-    state='stale';content=`<span title="${esc(stale.address)}">${esc(t(`Last sorted ${formatDay(stale.at)}, ${formatTime(stale.at)} · ${age}`,`上次整理 ${formatDay(stale.at)} ${formatTime(stale.at)} · ${age}`))}</span><a href="${esc(runLogURL())}" target="_blank" rel="noopener">${esc(t('Check runs','检查运行记录'))}</a>`;
+    state='stale';content=`<span title="${esc(stale.address)}">${esc(t(`Last sorted ${formatDay(stale.at)}, ${formatTime(stale.at)} · ${age} · newer mail is missing here`,`上次整理 ${formatDay(stale.at)} ${formatTime(stale.at)} · ${age} · 之后的新邮件还没列出来`))}</span> <a href="${esc(runLogURL())}" target="_blank" rel="noopener">${esc(t('Check runs','检查运行记录'))}</a>`;
   }else if(bridge.loading()){state='updating';content=`<span>${esc(t('Updating results…','正在更新结果…'))}</span>`;
   }else return '';
-  return `<div class="notice-line sort-health" data-state="${state}" role="${state==='error'?'alert':'status'}">${state==='stale'?'':warn}${content}</div>`;
+  return `<div class="notice-line sort-health" data-state="${state}" role="${state==='error'?'alert':'status'}">${warn}${content}</div>`;
 }
 
 function gmailLink(item){const home=item.mailbox_address?'https://mail.google.com/mail/?authuser='+encodeURIComponent(item.mailbox_address):'https://mail.google.com/mail/u/0/';return item.msgid?home+'#search/rfc822msgid:'+encodeURIComponent(item.msgid):home;}
