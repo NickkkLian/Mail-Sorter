@@ -1,5 +1,5 @@
 /* Headersort: white ground, one tinted place for what can be cleared away.
-   Sizes in rem: from 1700 px wide the root grows and the page with it.
+   Sizes in rem follow the suite's fluid scale.
    Radius: 8 for controls, 16 for surfaces. Orange = unread mail for you, or something waiting. */
 :root{
   --bg:#fff;--surface:#fff;--paper:#fff;--surface-raised:#fff;--surface-2:#e8edf8;--surface-hover:#f3f6fc;--tint:#f3f6fc;
@@ -30,8 +30,7 @@
     --b1:#a9bcf7;--b2:#7a93de;--b3:#5870b4;--b4:#40538a;--primary:#eef2fb;--on-primary:#0e1424;--shadow-1:none;color-scheme:dark
   }
 }
-html[data-suite-scale="fluid"]{font-size:16px}
-@media(min-width:1700px){html[data-suite-scale="fluid"]{font-size:19px}}
+html[data-suite-scale="fluid"]{font-size:calc(16 * var(--suite-px, 1px))}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:400 1rem/1.45 var(--font-sans);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
@@ -110,6 +109,9 @@ main{display:block;width:var(--wrap);margin:0 auto;padding:1.5rem 0 4rem}
 .notice-line{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;width:fit-content;max-width:100%;background:var(--tint);border-radius:var(--r);padding:.5rem .75rem .5rem 1rem;margin-bottom:1.5rem;font-size:.9375rem;font-weight:560}
 .notice-line>svg{color:var(--accent)}
 .notice-line>span{flex:1 1 14rem}
+.sort-health[data-state=stale]{gap:.125rem .75rem;background:none;padding:0;margin-bottom:1rem;color:var(--muted);font-weight:400;font-size:.875rem}
+.sort-health[data-state=stale]>span{flex:0 1 auto}
+.sort-health[data-state=stale]>a{text-decoration:underline;text-underline-offset:.15em}
 .health-details summary{cursor:pointer;min-height:2.125rem;display:flex;align-items:center}
 .slips{display:grid;gap:.75rem}
 .slip{position:relative;border-radius:var(--r2);min-width:0}
@@ -147,6 +149,8 @@ svg.code{width:2.75rem;height:1.625rem;fill:var(--hot);stroke:none}
 .folds{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.75rem}
 .fold{display:inline-flex;align-items:center;gap:.25rem;min-height:2.25rem;padding:.25rem .5rem .25rem .75rem;border:0;border-radius:var(--r);background:var(--tint);font-size:.875rem;color:var(--muted);text-align:left}
 .fold:hover,.fold[aria-expanded=true]{color:var(--text);background:var(--surface-2)}
+.fold[data-id=older]{padding-left:0;background:none}
+.fold[data-id=older]:hover{text-decoration:underline;text-underline-offset:.15em}
 .fold[aria-expanded=true] svg{transform:rotate(180deg)}
 .folded{margin-top:1rem}
 .names{columns:3;column-gap:1.5rem;font-size:.9375rem}
@@ -156,7 +160,7 @@ svg.code{width:2.75rem;height:1.625rem;fill:var(--hot);stroke:none}
 .done-tray small{color:var(--muted);white-space:nowrap}
 
 /* what can go */
-.cango{margin-top:.25rem;min-width:0}
+.cango{margin-top:.25rem;min-width:0;width:100%;max-width:28rem}
 .tray{background:var(--tint);border-radius:var(--r2);padding:1.75rem 2rem 2rem}
 .tray h2{font-size:1.5rem}
 .tray .go{margin-top:1.75rem}
@@ -175,12 +179,11 @@ h2.decision-line{font-size:1.5rem}
 .next{display:flex;gap:.5rem;margin-top:1rem;font-size:.9375rem;color:var(--muted)}
 .next svg{margin-top:2px}
 .next b{color:var(--text);font-weight:620}
-.past{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-top:.75rem;padding:0 2rem;font-size:.9375rem;color:var(--muted)}
-.past .btn{color:var(--text);flex:none}
+.past{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .25rem;margin-top:.75rem;padding:0 2rem;font-size:.9375rem;color:var(--muted)}
+.past .btn{color:var(--text);flex:none;padding-inline:.5rem}
 .past.wait{color:var(--text);font-weight:560}
 .tray .go .btn:not(.primary),.past .btn{border-color:transparent}
 .tray .go>.btn:first-child:not(.primary){margin-left:-1rem}
-.past .btn{margin-right:-1rem}
 .demo-sort{margin:1.5rem 0 0 2rem}
 .today.calm{grid-template-columns:minmax(0,1fr)}
 .calm .lead h1{margin-bottom:0}
@@ -188,7 +191,6 @@ h2.decision-line{font-size:1.5rem}
 .calm .folded{max-width:40rem}
 .calm .notice-line{margin-bottom:1rem}
 .calm .cango{margin-top:2.5rem}
-.calm .key{grid-template-columns:repeat(4,minmax(0,max-content))}
 
 /* All mail */
 .bar{display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
@@ -363,6 +365,7 @@ h2.decision-line{font-size:1.5rem}
   main{padding:.5rem 0 2rem}
   h1,h2{font-size:1.25rem}
   .lead h1{font-size:1.75rem;margin-bottom:1.25rem}
+  .sort-health[data-state=stale]{gap:.125rem .5rem;font-size:.8125rem}
   .head{gap:0 1rem}
   .slip.lg .head{padding:1rem}
   .slip.lg .who{font-size:1.25rem}

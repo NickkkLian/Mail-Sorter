@@ -23,7 +23,7 @@ const down=svg('<path d="m6 9 6 6 6-6"/>');
 const chevron=svg('<path d="m9 6 6 6-6 6"/>');
 const back=svg('<path d="m15 6-6 6 6 6"/>');
 const undoIcon=svg('<path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10"/>');
-const globe='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/></svg>';
+const translate=svg('<path d="M3 5h12M9 3v2M5 7c1 5 5 8 9 10M13 7c-1 5-5 8-9 10m10 3 4-10 4 10m-7-3h6"/>');
 const runner=bridge.demo?createDemoRunner(bridge,bridge.getMail()):null;
 const io=runner?.io||bridge,review=new ReviewController(io),dealt=new DealtController(io);
 let loaded=false,busy=false,loading=null,error='',showAll=false,historyLimit=30,historyMailbox='all',expanded=new Set(),opener=null,openerKey=null,closingTimer=null;
@@ -172,15 +172,16 @@ function shelfKey(items){
 }
 const shelves=new Map();
 function drawShelves(){
+  const scale=parseFloat(getComputedStyle(document.documentElement).fontSize)/16;
   for(const el of document.querySelectorAll('.shelf')){
-    const items=shelves.get(el.dataset.shelf)||[],width=el.clientWidth;
+    const items=shelves.get(el.dataset.shelf)||[],width=Math.round(el.clientWidth/scale);
     if(!width||!items.length){el.innerHTML='';continue;}
     const rank=new Map(groupNames(items).map((group,i)=>[group.name,i]));
     let strips=[...items].sort((a,b)=>rank.get(nameOf(a))-rank.get(nameOf(b)));
     const wide=width>700,rows=wide||strips.length*4<=width?1:2,unit=Math.min(wide?16:6,Math.max(2,Math.floor(width*rows/strips.length))),per=Math.floor(width/unit),limit=per*3;
     if(strips.length>limit)strips=Array.from({length:limit},(_,i)=>strips[Math.floor(i*strips.length/limit)]);
     const lines=Math.ceil(strips.length/per),h=wide?56:36,height=lines*h+(lines-1)*8,bar=Math.max(1,unit-(unit>=5?2:1));
-    el.innerHTML=`<svg width="${width}" height="${height}" shape-rendering="crispEdges" aria-hidden="true">${strips.map((item,i)=>`<rect class="t${Math.min(4,rank.get(nameOf(item))+1)}${el.dataset.shelf==='sheet'&&!review.selected.has(mailKey(item))?' stay':''}" x="${i%per*unit}" y="${Math.floor(i/per)*(h+8)}" width="${bar}" height="${h}"/>`).join('')}</svg>`;
+    el.innerHTML=`<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges" aria-hidden="true">${strips.map((item,i)=>`<rect class="t${Math.min(4,rank.get(nameOf(item))+1)}${el.dataset.shelf==='sheet'&&!review.selected.has(mailKey(item))?' stay':''}" x="${i%per*unit}" y="${Math.floor(i/per)*(h+8)}" width="${bar}" height="${h}"/>`).join('')}</svg>`;
   }
 }
 
@@ -262,10 +263,12 @@ function healthLine(mail,config,boxes){
     const action=readError?`<button class="btn" type="button" data-act="${readError.kind==='auth'?'openSettings':'loadAll'}">${esc(readError.kind==='auth'?t('Settings','设置'):t('Retry','重试'))}</button>`:button(t('Get latest','获取最新结果'),'reload-review');
     content=`<details class="health-details"><summary>${esc(readError||!loaded?t('Results unavailable','结果暂不可用'):t('The list has changed','清单有变化'))}</summary><p class="disclosure-body">${esc(message)}</p></details>${action}`;
   }else if(config?.enabled===false){state='off';content=`<span>${esc(t('Sorting is off. New mail is not sorted and nothing moves.','整理已关闭：新邮件不再归类，也不会移动任何邮件。'))}</span>${button(t('Turn on','开启'),'settings')}`;
-  }else if(stale){const hours=Math.floor((Date.now()-Date.parse(stale.at))/3600000);state='stale';content=`<span title="${esc(stale.address)}">${esc(t(`Last sorted ${formatDay(stale.at)}, ${formatTime(stale.at).replace(/\.$/,'')}. No sort for ${hours} hours, so newer mail is missing here.`,`上次整理是 ${formatDay(stale.at)} ${formatTime(stale.at)}，已 ${hours} 小时未整理，之后的新邮件还没列出来。`))}</span><a class="btn" href="${esc(runLogURL())}" target="_blank" rel="noopener">${esc(t('Check runs','检查运行记录'))}</a>`;
+  }else if(stale){
+    const days=Math.floor((Date.now()-Date.parse(stale.at))/86400000),age=count(days,'1 day ago',`${days} days ago`,`${days} 天前`);
+    state='stale';content=`<span title="${esc(stale.address)}">${esc(t(`Last sorted ${formatDay(stale.at)}, ${formatTime(stale.at)} · ${age}`,`上次整理 ${formatDay(stale.at)} ${formatTime(stale.at)} · ${age}`))}</span><a href="${esc(runLogURL())}" target="_blank" rel="noopener">${esc(t('Check runs','检查运行记录'))}</a>`;
   }else if(bridge.loading()){state='updating';content=`<span>${esc(t('Updating results…','正在更新结果…'))}</span>`;
   }else return '';
-  return `<div class="notice-line sort-health" data-state="${state}" role="${state==='error'?'alert':'status'}">${warn}${content}</div>`;
+  return `<div class="notice-line sort-health" data-state="${state}" role="${state==='error'?'alert':'status'}">${state==='stale'?'':warn}${content}</div>`;
 }
 
 function gmailLink(item){const home=item.mailbox_address?'https://mail.google.com/mail/?authuser='+encodeURIComponent(item.mailbox_address):'https://mail.google.com/mail/u/0/';return item.msgid?home+'#search/rfc822msgid:'+encodeURIComponent(item.msgid):home;}
@@ -609,7 +612,7 @@ document.addEventListener('keydown',event=>{
 document.addEventListener('toggle',event=>{const entry=event.target;if(entry.classList?.contains('need-entry'))openMail[entry.open?'add':'delete'](entry.dataset.id);},true);
 installMailSettings(bridge);
 globalThis.Mailroom={render,renderSorted,setPlace,openSheet,closeSheet,review,dealt,runner,load};
-const languageIcon=()=>{const node=$('suite-language-toggle');if(node&&!node.querySelector('svg'))node.innerHTML=globe;};
+const languageIcon=()=>{const node=$('suite-language-toggle');if(node&&!node.querySelector('svg'))node.innerHTML=translate;};
 new MutationObserver(languageIcon).observe(document.querySelector('header.topbar'),{subtree:true,childList:true});languageIcon();
 let resizeTimer=null;addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(drawShelves,120);});
 bridge.subscribe(load);render();if(bridge.demo){await runner.ready;await bridge.localWrite('demo-initial-state',()=>{});}await load();
